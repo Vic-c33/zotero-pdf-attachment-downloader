@@ -27,6 +27,14 @@ npm run check-package
 
 The versioned package is written to `dist/pdf-attachment-downloader-0.1.0.xpi`. The archive contains only `manifest.json`, `bootstrap.js`, `content/`, `locale/`, and `skin/` at its root.
 
+## Zotero lifecycle smoke test
+
+Version 0.1.0 was installed from the built XPI in a dedicated `PDFAD-Dev` profile running Zotero 10.0.3. The profile uses a separate empty data directory, so lifecycle testing does not touch the primary Zotero library.
+
+The smoke test covered installation, the toolbar button, eligible-only context menu visibility, shortcut guards, missing-selection handling, light and dark icon rendering, disable/enable cleanup and deduplication, and uninstall cleanup after a full profile restart. After cleanup passed, the same XPI was reinstalled for attachment acceptance testing. The sanitized machine-readable result is in `docs/evidence/results/2026-09-18-zotero-lifecycle-smoke.json`.
+
+For local testing, install the XPI through **Tools → Plugins → Install Plugin From File** in a dedicated Zotero profile. Do not use a normal profile or primary library for destructive lifecycle and attachment tests.
+
 ## Documentation
 
 - `docs/specs/`: approved design material and later revisions
