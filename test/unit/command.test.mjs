@@ -71,7 +71,7 @@ test("ProgressReporter shows a localized reason for failed items", async () => {
   });
   await reporter.finish(BatchSummary.from([{ status: "failed" }]));
 
-  assert.equal(windows[0].options.closeOnClick, false);
+  assert.equal(windows[0].options.closeOnClick, true);
   assert.equal(windows[0].showCalls, 1);
   assert.equal(reporter.items.get(1).icon, "attachmentPDF");
   assert.equal(reporter.items.get(1).title, "Paper");
@@ -79,7 +79,7 @@ test("ProgressReporter shows a localized reason for failed items", async () => {
   assert.equal(reporter.items.get(1).errors, 1);
   assert.deepEqual(reporter.items.get(1).texts, [
     "Paper",
-    "Paper — Localized pdf-attachment-downloader-network-required",
+    "Paper: Localized pdf-attachment-downloader-network-required",
   ]);
   assert.deepEqual(windows[0].headlines, ["0/0/1"]);
   assert.deepEqual(windows[0].closeTimers, [8000]);

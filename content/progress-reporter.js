@@ -25,7 +25,7 @@
       this.formatHeadline = formatHeadline || ((summary) =>
         `PDF attachments: ${summary.success} attached, ${summary.skipped} skipped, ${summary.failed} failed`);
       this.formatResult = formatResult || (async (result) => result.code || "PDF download failed");
-      this.window = new Zotero.ProgressWindow({ closeOnClick: false });
+      this.window = new Zotero.ProgressWindow({ closeOnClick: true });
       this.items = new Map();
       this.titles = new Map();
       this.window.show();
@@ -53,7 +53,7 @@
         } catch (_error) {
           message = result.code || "PDF download failed";
         }
-        if (message) progress.setText(`${this.titles.get(item.id)} — ${message}`);
+        if (message) progress.setText(`${this.titles.get(item.id)}: ${message}`);
       }
     }
 
