@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2,
+  "name": "PDF Attachment Downloader",
+  "version": "0.1.0",
+  "description": "Manually downloads and attaches validated PDFs for selected Zotero items.",
+  "icons": { "48": "skin/download-pdf.svg" },
+  "applications": {
+    "zotero": {
+      "id": "pdf-attachment-downloader@local",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.0.*"
+    }
+  }
+}

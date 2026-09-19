@@ -4,6 +4,7 @@ docs/evidence/raw/
 # Future local build output
 build/
 dist/
+.test-tmp/
 node_modules/
 *.xpi
 
