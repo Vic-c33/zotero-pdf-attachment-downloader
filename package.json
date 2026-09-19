@@ -6,6 +6,7 @@
     "test": "node --test",
     "test:unit": "node --test test/unit/*.test.mjs",
     "test:integration": "node --test test/integration/*.test.mjs",
-    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "check-package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-package.ps1"
   }
 }
