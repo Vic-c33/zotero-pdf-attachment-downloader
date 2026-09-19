@@ -108,7 +108,10 @@ test("toolbar mounts once, refreshes selection state, delegates, and unmounts cl
   assert.equal(button.id, "pdf-attachment-downloader-toolbar-button");
   assert.equal(button.getAttribute("data-l10n-id"), "pdf-attachment-downloader-command");
   assert.equal(button.getAttribute("class"), "zotero-tb-button");
-  assert.equal(button.style.listStyleImage, "resource://pdfad/skin/download-pdf.svg");
+  assert.equal(
+    button.style.listStyleImage,
+    'url("resource://pdfad/skin/download-pdf.svg")',
+  );
   assert.equal(button.disabled, false);
   assert.equal(fixture.selectionListeners.size, 1);
   button.listeners.get("command")();

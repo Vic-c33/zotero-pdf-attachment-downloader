@@ -28,7 +28,7 @@ PDFAD.ToolbarIntegration = class ToolbarIntegration {
     button.setAttribute("id", "pdf-attachment-downloader-toolbar-button");
     button.setAttribute("data-l10n-id", "pdf-attachment-downloader-command");
     button.setAttribute("class", "zotero-tb-button");
-    button.style.listStyleImage = this.rootURI + "skin/download-pdf.svg";
+    button.style.listStyleImage = `url("${this.rootURI}skin/download-pdf.svg")`;
     button.disabled = true;
     button.addEventListener("command", this.onCommand);
     noteButton.after(button);
