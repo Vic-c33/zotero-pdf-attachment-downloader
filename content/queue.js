@@ -53,7 +53,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
       const eligibility = await this.eligibility.evaluate(item);
       if (eligibility.status !== "process") {
         const result = { itemID, status: eligibility.status, code: eligibility.code };
-        this.reporter.completeItem(item, result);
+        await this.reporter.completeItem(item, result);
         return result;
       }
 
@@ -64,7 +64,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
           status: "failed",
           code: PDFAD.ResultCode.NO_PROVIDER,
         };
-        this.reporter.completeItem(item, result);
+        await this.reporter.completeItem(item, result);
         return result;
       }
 
@@ -82,7 +82,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
         code: PDFAD.ResultCode.ATTACHED,
         attachmentID: attachment.id,
       };
-      this.reporter.completeItem(item, result);
+      await this.reporter.completeItem(item, result);
       return result;
     } catch (error) {
       const code = this.cancelled
@@ -97,7 +97,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
         providerID: provider && provider.id,
         code,
       });
-      if (item) this.reporter.completeItem(item, result);
+      if (item) await this.reporter.completeItem(item, result);
       return result;
     } finally {
       if (download && download.path) await this.tempFiles.remove(download.path);

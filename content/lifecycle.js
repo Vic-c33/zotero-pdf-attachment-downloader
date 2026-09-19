@@ -36,6 +36,11 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
             },
           )
           : undefined,
+        formatResult: win && win.document.l10n
+          ? (result) => win.document.l10n.formatValue(
+            PDFAD.resultMessageID(result.code),
+          )
+          : undefined,
       }),
       queueFactory: ({ reporter }) => {
         const tempFiles = new PDFAD.TempFileManager({ io: IOUtils, pathUtils: PathUtils });

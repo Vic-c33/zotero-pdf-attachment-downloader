@@ -344,6 +344,7 @@ export function fakePipelineEnvironment({ items = [], httpHandler, importHandler
   class ItemProgress {
     setProgress() {}
     setError() {}
+    setText() {}
   }
   class ProgressWindow {
     constructor(options) {

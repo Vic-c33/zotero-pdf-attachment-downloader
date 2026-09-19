@@ -12,7 +12,7 @@ function loadCommand() {
   return loadScripts(["content/errors.js", "content/batch-summary.js", "content/command.js"]);
 }
 
-test("ProgressReporter drives the narrow progress-window adapter", async () => {
+test("ProgressReporter shows a localized reason for failed items", async () => {
   const windows = [];
   class ItemProgress {
     constructor(icon, title) {
@@ -20,12 +20,16 @@ test("ProgressReporter drives the narrow progress-window adapter", async () => {
       this.title = title;
       this.progress = [];
       this.errors = 0;
+      this.texts = [title];
     }
     setProgress(value) {
       this.progress.push(value);
     }
     setError() {
       this.errors += 1;
+    }
+    setText(value) {
+      this.texts.push(value);
     }
   }
   class ProgressWindow {
@@ -48,18 +52,23 @@ test("ProgressReporter drives the narrow progress-window adapter", async () => {
       this.closeTimers.push(value);
     }
   }
-  const { ProgressReporter, BatchSummary } = loadScripts([
+  const { ProgressReporter, BatchSummary, ResultCode, resultMessageID } = loadScripts([
+    "content/errors.js",
     "content/batch-summary.js",
     "content/progress-reporter.js",
   ], { Zotero: { ProgressWindow } });
   const reporter = new ProgressReporter({
     Zotero: { ProgressWindow },
     formatHeadline: async (summary) => `${summary.success}/${summary.skipped}/${summary.failed}`,
+    formatResult: async (result) => `Localized ${resultMessageID(result.code)}`,
   });
   const currentItem = { id: 1, getDisplayTitle: () => "Paper" };
 
   reporter.startItem(currentItem);
-  reporter.completeItem(currentItem, { status: "failed" });
+  await reporter.completeItem(currentItem, {
+    status: "failed",
+    code: ResultCode.NETWORK_REQUIRED,
+  });
   await reporter.finish(BatchSummary.from([{ status: "failed" }]));
 
   assert.equal(windows[0].options.closeOnClick, false);
@@ -68,6 +77,10 @@ test("ProgressReporter drives the narrow progress-window adapter", async () => {
   assert.equal(reporter.items.get(1).title, "Paper");
   assert.deepEqual(reporter.items.get(1).progress, [50]);
   assert.equal(reporter.items.get(1).errors, 1);
+  assert.deepEqual(reporter.items.get(1).texts, [
+    "Paper",
+    "Paper — Localized pdf-attachment-downloader-network-required",
+  ]);
   assert.deepEqual(windows[0].headlines, ["0/0/1"]);
   assert.deepEqual(windows[0].closeTimers, [8000]);
 });

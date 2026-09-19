@@ -172,6 +172,28 @@ test("502 HTML and 200 login HTML fail without attachments", async () => {
   await lifecycle.shutdown();
 });
 
+test("HTTP timeout fails without creating an attachment", async () => {
+  const selected = pipelineItem({
+    id: 1,
+    url: "https://ieeexplore.ieee.org/document/10849561/",
+  });
+  const environment = fakePipelineEnvironment({
+    items: [selected],
+    httpHandler: () => {
+      const error = new Error("Request timed out");
+      error.name = "TimeoutError";
+      throw error;
+    },
+  });
+  const { PDFAD, lifecycle } = await createLifecycle(environment);
+
+  const result = await lifecycle.command.runSelected(environment.win);
+
+  assert.equal(result.results[0].code, PDFAD.ResultCode.HTTP_ERROR);
+  assert.equal(environment.importCalls.length, 0);
+  await lifecycle.shutdown();
+});
+
 test("import failure cleans its temporary path and later selected items continue in order", async () => {
   const items = [
     pipelineItem({ id: 1, url: "https://ieeexplore.ieee.org/document/10849561/" }),
