@@ -6,7 +6,11 @@ The first provider is IEEE. Downloads are manual-only and require the user to ha
 
 ## Current status
 
-The plugin runtime, IEEE provider pipeline, Zotero UI integrations, tests, and deterministic XPI packaging are implemented on the development branch.
+**Implementation complete; acceptance partial.**
+
+The plugin runtime, IEEE provider pipeline, Zotero UI integrations, tests, and deterministic XPI packaging are implemented. Automated verification passes 66 tests, and real Zotero 10.0.3 acceptance covers all three triggers, attachment creation, duplicate skipping, mixed serial batches, three known IEEE samples, and an off-campus failure that created no attachment. A separately confirmed institution-unsubscribed IEEE sample was unavailable and remains `not_run`, so this is not a full access-boundary acceptance claim.
+
+See [implementation status](docs/IMPLEMENTATION_STATUS.md) and the [sanitized attachment acceptance result](docs/evidence/results/2026-09-18-zotero-plugin-acceptance.json) for the exact evidence boundary.
 
 ## Development
 
