@@ -116,6 +116,7 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
     ["load", "resource://pdfad/content/temp-file-manager.js"],
     ["load", "resource://pdfad/content/sessioned-fetcher.js"],
     ["load", "resource://pdfad/content/pdf-validator.js"],
+    ["load", "resource://pdfad/content/attachment-importer.js"],
     ["load", "resource://pdfad/content/lifecycle.js"],
     ["construct", context],
     ["add", win],

@@ -15,6 +15,7 @@ PDFAD.init = async function (context) {
     "content/temp-file-manager.js",
     "content/sessioned-fetcher.js",
     "content/pdf-validator.js",
+    "content/attachment-importer.js",
     "content/lifecycle.js",
   ];
   for (const path of modules) {

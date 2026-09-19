@@ -204,3 +204,51 @@ export function ieeeCandidate(articleNumber = "10849561") {
     sourceURL: landingURL,
   };
 }
+
+export function fakeImportedAttachment({ id = 99, saveError = null } = {}) {
+  const fields = new Map();
+  return {
+    id,
+    saveCalls: 0,
+    eraseCalls: 0,
+    setField(name, value) {
+      fields.set(name, value);
+    },
+    getField(name) {
+      return fields.get(name) || "";
+    },
+    async saveTx() {
+      this.saveCalls += 1;
+      if (saveError) throw saveError;
+    },
+    async eraseTx() {
+      this.eraseCalls += 1;
+    },
+  };
+}
+
+export function fakeZoteroAttachments({ attachment, importError = null } = {}) {
+  const zotero = {
+    importCalls: [],
+    baseNameCalls: [],
+    databaseCalls: 0,
+    Attachments: {
+      getFileBaseNameFromItem(parentItem, options) {
+        zotero.baseNameCalls.push({ parentItem, options });
+        return "ieee-full-text";
+      },
+      async importFromFile(options) {
+        zotero.importCalls.push(options);
+        if (importError) throw importError;
+        return attachment;
+      },
+    },
+    DB: {
+      async queryAsync() {
+        zotero.databaseCalls += 1;
+        throw new Error("Direct database access is forbidden");
+      },
+    },
+  };
+  return zotero;
+}
