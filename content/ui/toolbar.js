@@ -26,9 +26,11 @@ PDFAD.ToolbarIntegration = class ToolbarIntegration {
       ? document.createXULElement("toolbarbutton")
       : document.createElement("toolbarbutton");
     button.setAttribute("id", "pdf-attachment-downloader-toolbar-button");
-    button.setAttribute("data-l10n-id", "pdf-attachment-downloader-command");
+    button.setAttribute("data-l10n-id", "pdf-attachment-downloader-toolbar-tooltip");
     button.setAttribute("class", "zotero-tb-button");
     button.style.listStyleImage = `url("${this.rootURI}skin/download-pdf.svg")`;
+    button.style.fill = "currentColor";
+    button.style["-moz-context-properties"] = "fill, fill-opacity";
     button.disabled = true;
     button.addEventListener("command", this.onCommand);
     noteButton.after(button);

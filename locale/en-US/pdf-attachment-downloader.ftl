@@ -1,5 +1,7 @@
 pdf-attachment-downloader-command = Download PDF Attachment
     .tooltiptext = Download and attach a validated PDF for the selected items
+pdf-attachment-downloader-toolbar-tooltip =
+    .tooltiptext = Download and attach a validated PDF for the selected items
 pdf-attachment-downloader-running = A PDF download task is already running.
 pdf-attachment-downloader-existing-pdf = This item already has a PDF attachment.
 pdf-attachment-downloader-missing-identifier = No reliable IEEE identifier was found.

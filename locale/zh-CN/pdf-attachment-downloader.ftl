@@ -1,5 +1,7 @@
 pdf-attachment-downloader-command = 下载 PDF 附件
     .tooltiptext = 为选中的条目下载并附加经过校验的 PDF
+pdf-attachment-downloader-toolbar-tooltip =
+    .tooltiptext = 为选中的条目下载并附加经过校验的 PDF
 pdf-attachment-downloader-running = PDF 下载任务正在运行。
 pdf-attachment-downloader-existing-pdf = 此条目已有 PDF 附件。
 pdf-attachment-downloader-missing-identifier = 未找到可靠的 IEEE 标识。
