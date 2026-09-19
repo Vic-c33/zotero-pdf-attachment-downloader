@@ -1,0 +1,11 @@
+pdf-attachment-downloader-command = 下载 PDF 附件
+    .tooltiptext = 为选中的条目下载并附加经过校验的 PDF
+pdf-attachment-downloader-running = PDF 下载任务正在运行。
+pdf-attachment-downloader-existing-pdf = 此条目已有 PDF 附件。
+pdf-attachment-downloader-missing-identifier = 未找到可靠的 IEEE 标识。
+pdf-attachment-downloader-network-required = 需要机构网络访问（校园网或 VPN）。
+pdf-attachment-downloader-session-not-established = 无法建立 IEEE 下载会话。
+pdf-attachment-downloader-invalid-pdf = 下载的文件不是有效 PDF。
+pdf-attachment-downloader-attachment-failed = Zotero 无法保存 PDF 附件。
+pdf-attachment-downloader-cancelled = 已取消 PDF 附件下载。
+pdf-attachment-downloader-summary-counts = 已附加：{ $success }；已跳过：{ $skipped }；失败：{ $failed }

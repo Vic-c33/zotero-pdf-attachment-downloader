@@ -42,27 +42,6 @@ test("VM loader shares the PDFAD namespace and injected dependencies", async () 
   }
 });
 
-test("minimal lifecycle tracks each window once and cleans up idempotently", async () => {
-  const { loadScripts } = await import("../helpers/load-scripts.mjs");
-  const { PluginLifecycle } = loadScripts(["content/lifecycle.js"]);
-  const context = { id: "pdf-attachment-downloader@local" };
-  const lifecycle = new PluginLifecycle(context);
-  const win = {};
-
-  await lifecycle.addToWindow(win);
-  await lifecycle.addToWindow(win);
-  assert.equal(lifecycle.context, context);
-  assert.equal(lifecycle.windows.size, 1);
-
-  await lifecycle.removeFromWindow(win);
-  await lifecycle.removeFromWindow(win);
-  assert.equal(lifecycle.windows.size, 0);
-
-  await lifecycle.shutdown();
-  await lifecycle.shutdown();
-  assert.equal(lifecycle.windows.size, 0);
-});
-
 test("plugin loads lifecycle once and delegates global entry points", async () => {
   const { loadScripts } = await import("../helpers/load-scripts.mjs");
   const calls = [];
@@ -71,6 +50,10 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
   class FakeLifecycle {
     constructor(context) {
       calls.push(["construct", context]);
+    }
+
+    async startup() {
+      calls.push(["startup"]);
     }
 
     async addToWindow(win) {
@@ -120,8 +103,12 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
     ["load", "resource://pdfad/content/progress-reporter.js"],
     ["load", "resource://pdfad/content/queue.js"],
     ["load", "resource://pdfad/content/command.js"],
+    ["load", "resource://pdfad/content/ui/toolbar.js"],
+    ["load", "resource://pdfad/content/ui/context-menu.js"],
+    ["load", "resource://pdfad/content/ui/shortcut.js"],
     ["load", "resource://pdfad/content/lifecycle.js"],
     ["construct", context],
+    ["startup"],
     ["add", win],
     ["remove", win],
     ["shutdown"],

@@ -19,6 +19,9 @@ PDFAD.init = async function (context) {
     "content/progress-reporter.js",
     "content/queue.js",
     "content/command.js",
+    "content/ui/toolbar.js",
+    "content/ui/context-menu.js",
+    "content/ui/shortcut.js",
     "content/lifecycle.js",
   ];
   for (const path of modules) {
@@ -26,6 +29,7 @@ PDFAD.init = async function (context) {
   }
 
   PDFAD.lifecycle = new PDFAD.PluginLifecycle(context);
+  await PDFAD.lifecycle.startup();
 };
 
 PDFAD.addToWindow = async function (win) {

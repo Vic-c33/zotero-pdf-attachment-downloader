@@ -1,0 +1,11 @@
+pdf-attachment-downloader-command = Download PDF Attachment
+    .tooltiptext = Download and attach a validated PDF for the selected items
+pdf-attachment-downloader-running = A PDF download task is already running.
+pdf-attachment-downloader-existing-pdf = This item already has a PDF attachment.
+pdf-attachment-downloader-missing-identifier = No reliable IEEE identifier was found.
+pdf-attachment-downloader-network-required = Institution network access (campus network or VPN) is required.
+pdf-attachment-downloader-session-not-established = The IEEE download session could not be established.
+pdf-attachment-downloader-invalid-pdf = The downloaded file is not a valid PDF.
+pdf-attachment-downloader-attachment-failed = Zotero could not save the PDF attachment.
+pdf-attachment-downloader-cancelled = PDF attachment download was cancelled.
+pdf-attachment-downloader-summary-counts = Attached: { $success }; skipped: { $skipped }; failed: { $failed }

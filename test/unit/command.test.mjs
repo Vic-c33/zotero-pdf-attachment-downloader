@@ -12,7 +12,7 @@ function loadCommand() {
   return loadScripts(["content/errors.js", "content/batch-summary.js", "content/command.js"]);
 }
 
-test("ProgressReporter drives the narrow progress-window adapter", () => {
+test("ProgressReporter drives the narrow progress-window adapter", async () => {
   const windows = [];
   class ItemProgress {
     constructor(icon, title) {
@@ -54,13 +54,13 @@ test("ProgressReporter drives the narrow progress-window adapter", () => {
   ], { Zotero: { ProgressWindow } });
   const reporter = new ProgressReporter({
     Zotero: { ProgressWindow },
-    formatHeadline: (summary) => `${summary.success}/${summary.skipped}/${summary.failed}`,
+    formatHeadline: async (summary) => `${summary.success}/${summary.skipped}/${summary.failed}`,
   });
   const currentItem = { id: 1, getDisplayTitle: () => "Paper" };
 
   reporter.startItem(currentItem);
   reporter.completeItem(currentItem, { status: "failed" });
-  reporter.finish(BatchSummary.from([{ status: "failed" }]));
+  await reporter.finish(BatchSummary.from([{ status: "failed" }]));
 
   assert.equal(windows[0].options.closeOnClick, false);
   assert.equal(windows[0].showCalls, 1);

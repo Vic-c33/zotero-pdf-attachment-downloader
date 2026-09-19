@@ -35,9 +35,9 @@ PDFAD.DownloadCommand = class DownloadCommand {
     } catch (error) {
       queueRun = Promise.reject(error);
     }
-    const task = Promise.resolve(queueRun).then((results) => {
+    const task = Promise.resolve(queueRun).then(async (results) => {
       const summary = PDFAD.BatchSummary.from(results);
-      reporter.finish(summary);
+      await reporter.finish(summary);
       return { results, summary };
     });
     const tracked = task.finally(() => {

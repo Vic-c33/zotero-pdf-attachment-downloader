@@ -24,8 +24,9 @@ PDFAD.ProgressReporter = class ProgressReporter {
     else progress.setProgress(100);
   }
 
-  finish(summary) {
-    this.window.changeHeadline(this.formatHeadline(summary));
+  async finish(summary) {
+    const headline = await this.formatHeadline(summary);
+    this.window.changeHeadline(headline);
     this.window.startCloseTimer(8000);
   }
 };
