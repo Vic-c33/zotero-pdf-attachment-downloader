@@ -1,5 +1,12 @@
 (() => {
-  const editableTags = new Set(["INPUT", "TEXTAREA", "TEXTBOX", "SEARCH-TEXTBOX", "MENULIST"]);
+  const editableTags = new Set([
+    "INPUT",
+    "TEXTAREA",
+    "TEXTBOX",
+    "SEARCH-TEXTBOX",
+    "QUICK-SEARCH-TEXTBOX",
+    "MENULIST",
+  ]);
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -7,7 +14,9 @@
     if (target.isContentEditable) return true;
     return Boolean(
       typeof target.closest === "function" &&
-        target.closest("input, textarea, textbox, search-textbox, menulist, [contenteditable='true']"),
+        target.closest(
+          "input, textarea, textbox, search-textbox, quick-search-textbox, menulist, [contenteditable='true']",
+        ),
     );
   }
 

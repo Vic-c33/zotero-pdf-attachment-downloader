@@ -91,7 +91,13 @@ test("shortcut rejects wrong modifiers, repeat, composition, and editable target
     event({ repeat: true }),
     event({ isComposing: true }),
   ];
-  for (const tagName of ["INPUT", "TEXTAREA", "SEARCH-TEXTBOX", "MENULIST"]) {
+  for (const tagName of [
+    "INPUT",
+    "TEXTAREA",
+    "SEARCH-TEXTBOX",
+    "QUICK-SEARCH-TEXTBOX",
+    "MENULIST",
+  ]) {
     rejected.push(event({ target: { tagName, isContentEditable: false, closest: () => null } }));
   }
   rejected.push(
