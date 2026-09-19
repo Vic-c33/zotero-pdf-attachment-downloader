@@ -112,6 +112,7 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
     ["load", "resource://pdfad/content/batch-summary.js"],
     ["load", "resource://pdfad/content/providers/registry.js"],
     ["load", "resource://pdfad/content/item-eligibility.js"],
+    ["load", "resource://pdfad/content/providers/ieee.js"],
     ["load", "resource://pdfad/content/lifecycle.js"],
     ["construct", context],
     ["add", win],
