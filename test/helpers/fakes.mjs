@@ -90,3 +90,117 @@ export function fakeSession(responses = []) {
     },
   };
 }
+
+export function validPDFBytes(size = 12000) {
+  const bytes = new Uint8Array(size);
+  bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
+  return bytes;
+}
+
+export function fakeIO() {
+  const files = new Map();
+  const calls = [];
+  return {
+    files,
+    calls,
+    async makeDirectory(path, options) {
+      calls.push({ operation: "makeDirectory", path, options });
+    },
+    async write(path, bytes) {
+      const copy = new Uint8Array(bytes);
+      files.set(path, copy);
+      calls.push({ operation: "write", path, bytes: copy.length });
+      return copy.length;
+    },
+    async read(path) {
+      calls.push({ operation: "read", path });
+      if (!files.has(path)) throw new Error(`Missing fake file: ${path}`);
+      return new Uint8Array(files.get(path));
+    },
+    async stat(path) {
+      calls.push({ operation: "stat", path });
+      if (!files.has(path)) throw new Error(`Missing fake file: ${path}`);
+      return { size: files.get(path).length };
+    },
+    async remove(path, options) {
+      calls.push({ operation: "remove", path, options });
+      files.delete(path);
+    },
+  };
+}
+
+export function fakePathUtils() {
+  return {
+    tempDir: "C:/Temp",
+    join: (...parts) => parts.join("/").replace(/\/+/, "/"),
+  };
+}
+
+export function fakeTempFiles() {
+  let next = 0;
+  return {
+    created: [],
+    removed: [],
+    disposeCalls: 0,
+    async createPDFPath() {
+      const path = `C:/Temp/pdfad-${++next}.pdf`;
+      this.created.push(path);
+      return path;
+    },
+    async remove(path) {
+      this.removed.push(path);
+    },
+    async dispose() {
+      this.disposeCalls += 1;
+    },
+  };
+}
+
+export function fakeHTTP({
+  body = validPDFBytes(),
+  status = 200,
+  contentType = "application/pdf",
+  finalURL = "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tag=1",
+} = {}) {
+  const calls = [];
+  const cookieContext = {
+    id: 77,
+    disposeCalls: 0,
+    dispose() {
+      this.disposeCalls += 1;
+    },
+  };
+  const http = {
+    newCookieContextCalls: 0,
+    newCookieContext() {
+      this.newCookieContextCalls += 1;
+      return cookieContext;
+    },
+    async request(method, url, options) {
+      calls.push({ method, url, options });
+      if (options.cancellerReceiver) options.cancellerReceiver(() => {});
+      const bytes = body instanceof Uint8Array ? body : new TextEncoder().encode(String(body));
+      return {
+        status,
+        response: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+        responseURL: finalURL,
+        getResponseHeader(name) {
+          return name.toLowerCase() === "content-type" ? contentType : null;
+        },
+      };
+    },
+  };
+  return { http, calls, cookieContext };
+}
+
+export function ieeeCandidate(articleNumber = "10849561") {
+  const landingURL = `https://ieeexplore.ieee.org/document/${articleNumber}`;
+  return {
+    providerID: "ieee",
+    articleNumber,
+    landingURL,
+    pdfURL:
+      `https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=${articleNumber}&ref=`,
+    sourceURL: landingURL,
+  };
+}
