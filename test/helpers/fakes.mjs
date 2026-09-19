@@ -304,3 +304,192 @@ export function fakeReporter() {
     },
   };
 }
+
+export function pipelineItem({
+  id,
+  url = "",
+  DOI = "",
+  extra = "",
+  attachmentIDs = [],
+  title = `Item ${id}`,
+} = {}) {
+  return {
+    id,
+    libraryID: 1,
+    deleted: false,
+    isRegularItem: () => true,
+    isTopLevelItem: () => true,
+    getAttachments: () => [...attachmentIDs],
+    getDisplayTitle: () => title,
+    getField(name) {
+      if (name === "url") return url;
+      if (name === "DOI") return DOI;
+      if (name === "extra") return extra;
+      return "";
+    },
+  };
+}
+
+export function fakePipelineEnvironment({ items = [], httpHandler, importHandler } = {}) {
+  const itemMap = new Map(items.map((item) => [item.id, item]));
+  const io = fakeIO();
+  const pathUtils = fakePathUtils();
+  const httpCalls = [];
+  const cookieContexts = [];
+  const importCalls = [];
+  const registeredMenus = [];
+  const unregisteredMenus = [];
+  const progressWindows = [];
+
+  class ItemProgress {
+    setProgress() {}
+    setError() {}
+  }
+  class ProgressWindow {
+    constructor(options) {
+      this.options = options;
+      this.ItemProgress = ItemProgress;
+      progressWindows.push(this);
+    }
+    show() {}
+    changeHeadline() {}
+    startCloseTimer() {}
+  }
+
+  const Zotero = {
+    Libraries: { get: () => ({ editable: true }) },
+    Items: {
+      async getAsync(value) {
+        return Array.isArray(value)
+          ? value.map((id) => itemMap.get(id))
+          : itemMap.get(value);
+      },
+    },
+    HTTP: {
+      newCookieContext() {
+        const context = {
+          id: 100 + cookieContexts.length,
+          disposeCalls: 0,
+          dispose() {
+            this.disposeCalls += 1;
+          },
+        };
+        cookieContexts.push(context);
+        return context;
+      },
+      async request(method, url, options) {
+        const call = { method, url, options };
+        httpCalls.push(call);
+        return httpHandler(call);
+      },
+    },
+    Attachments: {
+      getFileBaseNameFromItem: (parentItem) => `item-${parentItem.id}`,
+      async importFromFile(options) {
+        importCalls.push(options);
+        if (importHandler) return importHandler(options);
+        return fakeImportedAttachment({ id: 1000 + options.parentItemID });
+      },
+    },
+    ProgressWindow,
+    MenuManager: {
+      registerMenu: (config) => registeredMenus.push(config),
+      unregisterMenu: (id) => unregisteredMenus.push(id),
+    },
+    debug: () => {},
+  };
+
+  const noteButton = new FakePipelineElement();
+  const toolbar = new FakePipelineElement();
+  const selectionListeners = new Set();
+  const windowListeners = new Map();
+  const localizationLinks = [];
+  const win = {
+    navigator: { platform: "Win32" },
+    selectedItems: items.filter((item) => item.isRegularItem()),
+    ZoteroPane: {
+      getSelectedItems: () => win.selectedItems,
+      itemsView: {
+        onSelect: {
+          addListener: (listener) => selectionListeners.add(listener),
+          removeListener: (listener) => selectionListeners.delete(listener),
+        },
+      },
+    },
+    document: {
+      l10n: {
+        formatValue: async (_id, values) =>
+          `${values.success}/${values.skipped}/${values.failed}`,
+      },
+      createXULElement: () => new FakePipelineElement(),
+      getElementById(id) {
+        if (id === "zotero-items-toolbar") return toolbar;
+        if (id === "zotero-tb-note-add") return noteButton;
+        return null;
+      },
+      querySelectorAll: () => localizationLinks,
+    },
+    MozXULElement: {
+      insertFTLIfNeeded(href) {
+        const link = new FakePipelineElement();
+        link.setAttribute("href", href);
+        localizationLinks.push(link);
+      },
+    },
+    addEventListener(type, listener, capture) {
+      windowListeners.set(type, { listener, capture });
+    },
+    removeEventListener(type, listener, capture) {
+      const current = windowListeners.get(type);
+      if (current && current.listener === listener && current.capture === capture) {
+        windowListeners.delete(type);
+      }
+    },
+  };
+
+  return {
+    Zotero,
+    io,
+    pathUtils,
+    win,
+    itemMap,
+    httpCalls,
+    cookieContexts,
+    importCalls,
+    registeredMenus,
+    unregisteredMenus,
+    progressWindows,
+    selectionListeners,
+    windowListeners,
+    localizationLinks,
+    noteButton,
+  };
+}
+
+class FakePipelineElement {
+  constructor() {
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.style = {};
+    this.removed = false;
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+    if (name === "id") this.id = value;
+  }
+  getAttribute(name) {
+    return this.attributes.get(name) || "";
+  }
+  addEventListener(type, listener) {
+    this.listeners.set(type, listener);
+  }
+  removeEventListener(type, listener) {
+    if (this.listeners.get(type) === listener) this.listeners.delete(type);
+  }
+  after(element) {
+    this.afterElement = element;
+  }
+  remove() {
+    this.removed = true;
+  }
+}
