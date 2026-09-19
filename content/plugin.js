@@ -6,7 +6,12 @@ PDFAD.init = async function (context) {
   if (PDFAD.lifecycle) return;
 
   PDFAD.context = context;
-  const modules = ["content/lifecycle.js"];
+  const modules = [
+    "content/errors.js",
+    "content/batch-summary.js",
+    "content/providers/registry.js",
+    "content/lifecycle.js",
+  ];
   for (const path of modules) {
     context.Services.scriptloader.loadSubScript(context.rootURI + path);
   }

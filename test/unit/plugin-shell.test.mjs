@@ -108,6 +108,9 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
   await PDFAD.shutdown();
 
   assert.deepEqual(calls, [
+    ["load", "resource://pdfad/content/errors.js"],
+    ["load", "resource://pdfad/content/batch-summary.js"],
+    ["load", "resource://pdfad/content/providers/registry.js"],
     ["load", "resource://pdfad/content/lifecycle.js"],
     ["construct", context],
     ["add", win],
