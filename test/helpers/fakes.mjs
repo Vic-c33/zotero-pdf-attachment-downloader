@@ -252,3 +252,55 @@ export function fakeZoteroAttachments({ attachment, importError = null } = {}) {
   };
   return zotero;
 }
+
+export function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+export function deferredQueue() {
+  const completion = deferred();
+  return {
+    runCalls: [],
+    cancelCalls: 0,
+    run(itemIDs) {
+      this.runCalls.push([...itemIDs]);
+      return completion.promise;
+    },
+    cancel() {
+      this.cancelCalls += 1;
+    },
+    resolve: completion.resolve,
+    reject: completion.reject,
+  };
+}
+
+export function fakeWindowWithItems(items) {
+  return {
+    ZoteroPane: {
+      getSelectedItems: () => items,
+    },
+  };
+}
+
+export function fakeReporter() {
+  return {
+    started: [],
+    completed: [],
+    summaries: [],
+    startItem(item) {
+      this.started.push(item.id);
+    },
+    completeItem(item, result) {
+      this.completed.push({ itemID: item.id, code: result.code });
+    },
+    finish(summary) {
+      this.summaries.push(summary);
+    },
+  };
+}
