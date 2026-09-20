@@ -100,7 +100,7 @@ test("items start strictly in order", async () => {
   firstEligibility.resolve();
   const results = await running;
 
-  assert.deepEqual(started, [1, 2]);
+  assert.deepEqual(started, [1, 1, 2, 2]);
   assert.deepEqual([...results].map((result) => result.itemID), [1, 2]);
 });
 
@@ -197,4 +197,63 @@ test("cancellation prevents the next item and disposes outer resources once", as
   assert.equal(fixture.fetcher.cancelAllCalls, 1);
   assert.equal(fixture.fetcher.disposeCalls, 1);
   assert.equal(fixture.tempFiles.disposeCalls, 1);
+});
+
+test("one temporary-file cleanup failure does not stop later items", async () => {
+  const imported = [];
+  const diagnostics = [];
+  const fixture = queueFixture({
+    importer: {
+      async importValidated({ parentItem }) {
+        imported.push(parentItem.id);
+        return { id: 100 + parentItem.id };
+      },
+    },
+    logger: (entry) => diagnostics.push(entry),
+  });
+  let removeCalls = 0;
+  fixture.tempFiles.remove = async () => {
+    removeCalls += 1;
+    if (removeCalls === 1) throw new Error("file is locked");
+  };
+
+  const results = await fixture.queue.run([1, 2]);
+
+  assert.deepEqual([...results].map((result) => result.code), [
+    fixture.PDFAD.ResultCode.ATTACHED,
+    fixture.PDFAD.ResultCode.ATTACHED,
+  ]);
+  assert.deepEqual(imported, [1, 2]);
+  assert.equal(removeCalls, 2);
+  assert.deepEqual(diagnostics.map((entry) => ({ ...entry })), [{
+    stage: "cleanup",
+    itemID: 1,
+    providerID: "ieee",
+    code: "TEMP_FILE_CLEANUP_FAILED",
+  }]);
+});
+
+test("outer cleanup failures are reported without hiding completed results", async () => {
+  const diagnostics = [];
+  const fixture = queueFixture({
+    logger: (entry) => diagnostics.push(entry),
+  });
+  fixture.fetcher.dispose = async function dispose() {
+    this.disposeCalls += 1;
+    throw new Error("cookie context cleanup failed");
+  };
+  fixture.tempFiles.dispose = async function dispose() {
+    this.disposeCalls += 1;
+    throw new Error("temporary directory cleanup failed");
+  };
+
+  const results = await fixture.queue.run([1]);
+
+  assert.equal(results[0].code, fixture.PDFAD.ResultCode.ATTACHED);
+  assert.equal(fixture.fetcher.disposeCalls, 1);
+  assert.equal(fixture.tempFiles.disposeCalls, 1);
+  assert.deepEqual(diagnostics.map((entry) => ({ ...entry })), [
+    { stage: "cleanup", code: "SESSION_CLEANUP_FAILED" },
+    { stage: "cleanup", code: "TEMP_DIRECTORY_CLEANUP_FAILED" },
+  ]);
 });

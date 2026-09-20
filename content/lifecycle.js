@@ -103,25 +103,45 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
   async removeFromWindow(win) {
     const integrations = this.windows.get(win);
     if (!integrations) return;
-    integrations.toolbar.unmount();
-    integrations.shortcut.unmount();
+    let firstError = null;
+    const attempt = (operation) => {
+      try {
+        operation();
+      } catch (error) {
+        if (!firstError) firstError = error;
+      }
+    };
+    attempt(() => integrations.toolbar.unmount());
+    attempt(() => integrations.shortcut.unmount());
     for (const link of win.document.querySelectorAll("link[rel='localization']")) {
-      if (link.getAttribute("href") === "pdf-attachment-downloader.ftl") link.remove();
+      if (link.getAttribute("href") === "pdf-attachment-downloader.ftl") {
+        attempt(() => link.remove());
+      }
     }
     this.windows.delete(win);
+    if (firstError) throw firstError;
   }
 
   async shutdown() {
     if (!this.started) return;
-    await this.command.shutdown();
+    let firstError = null;
+    const attempt = async (operation) => {
+      try {
+        await operation();
+      } catch (error) {
+        if (!firstError) firstError = error;
+      }
+    };
+    await attempt(() => this.command.shutdown());
     for (const win of [...this.windows.keys()]) {
-      await this.removeFromWindow(win);
+      await attempt(() => this.removeFromWindow(win));
     }
-    this.contextMenu.unmount();
+    await attempt(() => this.contextMenu.unmount());
     this.command = null;
     this.contextMenu = null;
     this.eligibility = null;
     this.providers = null;
     this.started = false;
+    if (firstError) throw firstError;
   }
 };

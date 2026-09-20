@@ -36,8 +36,19 @@ PDFAD.DownloadQueue = class DownloadQueue {
     } finally {
       try {
         await this.fetcher.dispose();
-      } finally {
+      } catch (_error) {
+        this.logger({
+          stage: "cleanup",
+          code: "SESSION_CLEANUP_FAILED",
+        });
+      }
+      try {
         await this.tempFiles.dispose();
+      } catch (_error) {
+        this.logger({
+          stage: "cleanup",
+          code: "TEMP_DIRECTORY_CLEANUP_FAILED",
+        });
       }
     }
   }
@@ -69,8 +80,37 @@ PDFAD.DownloadQueue = class DownloadQueue {
       }
 
       const candidate = await provider.resolve(item, this.fetcher);
+      if (this.cancelled) {
+        throw new PDFAD.PluginError("Download cancelled", {
+          code: PDFAD.ResultCode.CANCELLED,
+          stage: "download",
+        });
+      }
       download = await this.fetcher.download(candidate);
+      if (this.cancelled) {
+        throw new PDFAD.PluginError("Download cancelled", {
+          code: PDFAD.ResultCode.CANCELLED,
+          stage: "download",
+        });
+      }
       this.validator.validate(download);
+      item = await this.Zotero.Items.getAsync(itemID);
+      const finalEligibility = await this.eligibility.evaluate(item);
+      if (finalEligibility.status !== "process") {
+        const result = {
+          itemID,
+          status: finalEligibility.status,
+          code: finalEligibility.code,
+        };
+        await this.reporter.completeItem(item, result);
+        return result;
+      }
+      if (this.cancelled) {
+        throw new PDFAD.PluginError("Download cancelled", {
+          code: PDFAD.ResultCode.CANCELLED,
+          stage: "attachment",
+        });
+      }
       const attachment = await this.importer.importValidated({
         parentItem: item,
         candidate,
@@ -100,7 +140,18 @@ PDFAD.DownloadQueue = class DownloadQueue {
       if (item) await this.reporter.completeItem(item, result);
       return result;
     } finally {
-      if (download && download.path) await this.tempFiles.remove(download.path);
+      if (download && download.path) {
+        try {
+          await this.tempFiles.remove(download.path);
+        } catch (_error) {
+          this.logger({
+            stage: "cleanup",
+            itemID,
+            providerID: provider && provider.id,
+            code: "TEMP_FILE_CLEANUP_FAILED",
+          });
+        }
+      }
     }
   }
 

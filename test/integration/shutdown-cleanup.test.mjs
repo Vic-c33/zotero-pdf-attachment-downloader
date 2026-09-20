@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   deferred,
+  fakeResponse,
   fakePipelineEnvironment,
   pipelineItem,
+  validPDFBytes,
 } from "../helpers/fakes.mjs";
 import { loadScripts } from "../helpers/load-scripts.mjs";
 
@@ -66,4 +68,52 @@ test("shutdown cancels requests and removes every runtime resource", async () =>
     ).removed,
     true,
   );
+});
+
+test("shutdown during DOI resolution does not fall back or import", async () => {
+  const requestStarted = deferred();
+  const selected = pipelineItem({ id: 1, DOI: "10.1109/ACCESS.2025.3532853" });
+  const environment = fakePipelineEnvironment({
+    items: [selected],
+    httpHandler: ({ url, options }) => {
+      if (url.startsWith("https://doi.org/")) {
+        return new Promise((_resolve, reject) => {
+          options.cancellerReceiver(() => reject(new Error("cancelled")));
+          requestStarted.resolve();
+        });
+      }
+      if (url.startsWith("https://api.crossref.org/")) {
+        return fakeResponse(200, {
+          message: {
+            DOI: "10.1109/ACCESS.2025.3532853",
+            publisher: "IEEE",
+            member: "263",
+            resource: {
+              primary: { URL: "https://ieeexplore.ieee.org/document/10849561/" },
+            },
+          },
+        });
+      }
+      return fakeResponse(200, validPDFBytes(), { "Content-Type": "application/pdf" });
+    },
+  });
+  const PDFAD = loadScripts(SCRIPTS);
+  const lifecycle = new PDFAD.PluginLifecycle({
+    id: "pdf-attachment-downloader@local",
+    rootURI: "resource://pdfad/",
+    Zotero: environment.Zotero,
+    IOUtils: environment.io,
+    PathUtils: environment.pathUtils,
+  });
+  await lifecycle.startup();
+  await lifecycle.addToWindow(environment.win);
+  const running = lifecycle.command.runSelected(environment.win);
+  await requestStarted.promise;
+
+  await lifecycle.shutdown();
+  const result = await running;
+
+  assert.equal(result.results[0].code, PDFAD.ResultCode.CANCELLED);
+  assert.equal(environment.httpCalls.length, 1);
+  assert.equal(environment.importCalls.length, 0);
 });

@@ -155,7 +155,8 @@
           const articleNumber = parseIEEEArticleURL(responseHeader(response, "Location"));
           if (articleNumber) return candidate(articleNumber);
         }
-      } catch (_error) {
+      } catch (error) {
+        if (error && error.code === PDFAD.ResultCode.CANCELLED) throw error;
         // The exact Crossref lookup below is the single bounded fallback.
       }
 
@@ -171,6 +172,7 @@
           { responseType: "json" },
         );
       } catch (cause) {
+        if (cause && cause.code === PDFAD.ResultCode.CANCELLED) throw cause;
         throw new PDFAD.PluginError("Crossref lookup failed", {
           code: PDFAD.ResultCode.IDENTIFIER_RESOLUTION_FAILED,
           stage: "identifier",

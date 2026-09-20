@@ -29,10 +29,17 @@
       this.tempFiles = tempFiles;
       this.cookieContext = http.newCookieContext();
       this.activeCancellers = new Set();
+      this.cancelled = false;
       this.disposed = false;
     }
 
     async request(method, url, options = {}) {
+      if (this.cancelled) {
+        throw new PDFAD.PluginError("Request cancelled", {
+          code: PDFAD.ResultCode.CANCELLED,
+          stage: "request",
+        });
+      }
       let activeCanceller = null;
       const requestOptions = {
         ...options,
@@ -62,6 +69,7 @@
           headers: { Referer: candidate.landingURL },
         });
       } catch (error) {
+        if (error && error.code === PDFAD.ResultCode.CANCELLED) throw error;
         const code = error && error.status === 502
           ? PDFAD.ResultCode.SESSION_NOT_ESTABLISHED
           : PDFAD.ResultCode.HTTP_ERROR;
@@ -96,6 +104,7 @@
     }
 
     cancelAll() {
+      this.cancelled = true;
       for (const cancel of [...this.activeCancellers]) cancel();
     }
 

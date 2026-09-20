@@ -280,3 +280,47 @@ test("lifecycle survives missing toolbar and shuts down in cleanup order", async
     true,
   );
 });
+
+test("lifecycle removes every UI resource when command shutdown fails", async () => {
+  const unregistered = [];
+  const Zotero = {
+    Libraries: { get: () => ({ editable: true }) },
+    Items: { getAsync: async () => [] },
+    HTTP: {},
+    Attachments: {},
+    ProgressWindow: class {},
+    debug: () => {},
+    MenuManager: {
+      registerMenu() {},
+      unregisterMenu: (id) => unregistered.push(id),
+    },
+  };
+  const PDFAD = loadScripts([
+    "content/errors.js", "content/batch-summary.js", "content/providers/registry.js",
+    "content/item-eligibility.js", "content/providers/ieee.js", "content/temp-file-manager.js",
+    "content/sessioned-fetcher.js", "content/pdf-validator.js", "content/attachment-importer.js",
+    "content/progress-reporter.js", "content/queue.js", "content/command.js",
+    "content/ui/toolbar.js", "content/ui/context-menu.js", "content/ui/shortcut.js",
+    "content/lifecycle.js",
+  ]);
+  const lifecycle = new PDFAD.PluginLifecycle({
+    id: "pdf-attachment-downloader@local",
+    rootURI: "resource://pdfad/",
+    Zotero,
+    IOUtils: {},
+    PathUtils: {},
+  });
+  await lifecycle.startup();
+  const fixture = fakeWindow();
+  await lifecycle.addToWindow(fixture.win);
+  lifecycle.command.shutdown = async () => { throw new Error("cleanup failed"); };
+
+  await assert.rejects(lifecycle.shutdown(), /cleanup failed/);
+
+  assert.equal(fixture.selectionListeners.size, 0);
+  assert.equal(fixture.windowListeners.size, 0);
+  assert.equal(fixture.noteElement.afterElement.removed, true);
+  assert.deepEqual(unregistered, ["pdf-attachment-downloader-item-menu"]);
+  assert.equal(lifecycle.windows.size, 0);
+  assert.equal(lifecycle.started, false);
+});

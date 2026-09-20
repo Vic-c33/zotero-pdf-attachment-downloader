@@ -247,3 +247,34 @@ test("a second command trigger returns QUEUE_RUNNING", async () => {
   await first;
   await lifecycle.shutdown();
 });
+
+test("a PDF added while downloading prevents a duplicate import", async () => {
+  const started = deferred();
+  const response = deferred();
+  let attachmentIDs = [];
+  const selected = pipelineItem({
+    id: 1,
+    url: "https://ieeexplore.ieee.org/document/10849561/",
+  });
+  selected.getAttachments = () => [...attachmentIDs];
+  const existingPDF = fakeAttachment({ id: 20, pdf: true, exists: true });
+  const environment = fakePipelineEnvironment({
+    items: [selected],
+    httpHandler: () => {
+      started.resolve();
+      return response.promise;
+    },
+  });
+  const { PDFAD, lifecycle } = await createLifecycle(environment);
+  const running = lifecycle.command.runSelected(environment.win);
+  await started.promise;
+
+  attachmentIDs = [20];
+  environment.itemMap.set(20, existingPDF);
+  response.resolve(pdfResponse());
+  const result = await running;
+
+  assert.equal(result.results[0].code, PDFAD.ResultCode.EXISTING_PDF);
+  assert.equal(environment.importCalls.length, 0);
+  await lifecycle.shutdown();
+});
