@@ -56,6 +56,18 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoRoot $directoryName) -Destination $stagingRoot -Recurse
     }
 
+    # Git checkout settings may materialize text files with LF or CRLF. Normalize
+    # package inputs so identical commits produce identical XPI bytes.
+    $textExtensions = @(".js", ".json", ".ftl", ".svg")
+    $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
+    Get-ChildItem -LiteralPath $stagingRoot -Recurse -File | ForEach-Object {
+        if ($textExtensions -contains $_.Extension) {
+            $text = [System.IO.File]::ReadAllText($_.FullName)
+            $normalizedText = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+            [System.IO.File]::WriteAllText($_.FullName, $normalizedText, $utf8WithoutBom)
+        }
+    }
+
     # Stable entry timestamps prevent source checkout times from changing the XPI bytes.
     $fixedTimestamp = [datetime]::SpecifyKind([datetime]"2000-01-01T00:00:00", [System.DateTimeKind]::Utc)
     Get-ChildItem -LiteralPath $stagingRoot -Recurse -Force | ForEach-Object {

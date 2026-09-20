@@ -54,6 +54,32 @@ try {
         }
     }
 
+    $textExtensions = @(".js", ".json", ".ftl", ".svg")
+    foreach ($entry in $archive.Entries) {
+        if (-not $entry.Name -or $textExtensions -notcontains [System.IO.Path]::GetExtension($entry.Name)) {
+            continue
+        }
+        $entryStream = $entry.Open()
+        try {
+            $memory = New-Object System.IO.MemoryStream
+            try {
+                $entryStream.CopyTo($memory)
+                $bytes = $memory.ToArray()
+            }
+            finally {
+                $memory.Dispose()
+            }
+        }
+        finally {
+            $entryStream.Dispose()
+        }
+        for ($index = 0; $index -lt ($bytes.Length - 1); $index++) {
+            if ($bytes[$index] -eq 13 -and $bytes[$index + 1] -eq 10) {
+                throw "Packaged text entry must use LF line endings: $($entry.FullName)"
+            }
+        }
+    }
+
     $manifestEntry = $archive.GetEntry("manifest.json")
     if ($null -eq $manifestEntry) {
         throw "Archived manifest.json is unavailable"
