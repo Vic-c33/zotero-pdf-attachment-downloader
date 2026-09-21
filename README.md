@@ -42,6 +42,7 @@ For local testing, install the XPI through **Tools → Plugins → Install Plugi
 ## Documentation
 
 - `docs/specs/`: approved design material and later revisions
+- `docs/specs/2026-09-11-pdf-attachment-downloader-design.md`: section 10 tracks future source providers
 - `docs/research/`: background research and alternatives considered
 - `docs/evidence/`: notes about validation evidence
 - `docs/superpowers/plans/`: implementation and repository plans
