@@ -48,7 +48,7 @@ New-Item -ItemType Directory -Path $temporaryRoot -Force | Out-Null
 New-Item -ItemType Directory -Path $stagingRoot | Out-Null
 
 try {
-    foreach ($fileName in @("manifest.json", "bootstrap.js")) {
+    foreach ($fileName in @("manifest.json", "bootstrap.js", "LICENSE")) {
         Copy-Item -LiteralPath (Join-Path $repoRoot $fileName) -Destination $stagingRoot
     }
 
@@ -61,7 +61,7 @@ try {
     $textExtensions = @(".js", ".json", ".ftl", ".svg")
     $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
     Get-ChildItem -LiteralPath $stagingRoot -Recurse -File | ForEach-Object {
-        if ($textExtensions -contains $_.Extension) {
+        if ($textExtensions -contains $_.Extension -or $_.Name -eq "LICENSE") {
             $text = [System.IO.File]::ReadAllText($_.FullName)
             $normalizedText = $text.Replace("`r`n", "`n").Replace("`r", "`n")
             [System.IO.File]::WriteAllText($_.FullName, $normalizedText, $utf8WithoutBom)

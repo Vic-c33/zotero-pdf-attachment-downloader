@@ -35,7 +35,7 @@ test("shutdown cancels requests and removes every runtime resource", async () =>
   });
   const PDFAD = loadScripts(SCRIPTS);
   const lifecycle = new PDFAD.PluginLifecycle({
-    id: "pdf-attachment-downloader@local",
+    id: "pdf-attachment-downloader@vic-c33.github.io",
     rootURI: "resource://pdfad/",
     Zotero: environment.Zotero,
     IOUtils: environment.io,
@@ -99,7 +99,7 @@ test("shutdown during DOI resolution does not fall back or import", async () => 
   });
   const PDFAD = loadScripts(SCRIPTS);
   const lifecycle = new PDFAD.PluginLifecycle({
-    id: "pdf-attachment-downloader@local",
+    id: "pdf-attachment-downloader@vic-c33.github.io",
     rootURI: "resource://pdfad/",
     Zotero: environment.Zotero,
     IOUtils: environment.io,

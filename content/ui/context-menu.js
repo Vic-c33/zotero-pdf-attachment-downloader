@@ -12,7 +12,7 @@ PDFAD.ContextMenuIntegration = class ContextMenuIntegration {
     if (this.mounted) return;
     this.Zotero.MenuManager.registerMenu({
       menuID: this.menuID,
-      pluginID: "pdf-attachment-downloader@local",
+      pluginID: "pdf-attachment-downloader@vic-c33.github.io",
       target: "main/library/item",
       menus: [{
         menuType: "menuitem",

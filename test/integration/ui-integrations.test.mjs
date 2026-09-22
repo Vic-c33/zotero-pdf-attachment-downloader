@@ -189,6 +189,7 @@ test("context menu uses quick eligibility and delegates to the shared command", 
   menu.mount();
   menu.mount();
   assert.equal(registered.length, 1);
+  assert.equal(registered[0].pluginID, "pdf-attachment-downloader@vic-c33.github.io");
   assert.equal(registered[0].target, "main/library/item");
   const menuItem = registered[0].menus[0];
   const state = { visible: null, enabled: null };
@@ -240,7 +241,7 @@ test("lifecycle survives missing toolbar and shuts down in cleanup order", async
     "content/lifecycle.js",
   ]);
   const lifecycle = new PDFAD.PluginLifecycle({
-    id: "pdf-attachment-downloader@local",
+    id: "pdf-attachment-downloader@vic-c33.github.io",
     rootURI: "resource://pdfad/",
     Zotero,
     IOUtils: {},
@@ -304,7 +305,7 @@ test("lifecycle removes every UI resource when command shutdown fails", async ()
     "content/lifecycle.js",
   ]);
   const lifecycle = new PDFAD.PluginLifecycle({
-    id: "pdf-attachment-downloader@local",
+    id: "pdf-attachment-downloader@vic-c33.github.io",
     rootURI: "resource://pdfad/",
     Zotero,
     IOUtils: {},

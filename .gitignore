@@ -1,5 +1,5 @@
-# Local Zotero diagnostic exports
-docs/evidence/raw/
+# Private local documentation (managed by its own Git repository)
+/docs/
 
 # Future local build output
 build/

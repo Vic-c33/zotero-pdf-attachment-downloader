@@ -24,10 +24,10 @@ try {
         }
     }
     $entryNames = $rawEntryNames
-    $requiredFiles = @("manifest.json", "bootstrap.js")
+    $requiredFiles = @("manifest.json", "bootstrap.js", "LICENSE")
     $requiredDirectories = @("content/", "locale/", "skin/")
     $forbiddenPrefixes = @("docs/", "test/", "scripts/", ".git/", "node_modules/", "docs/evidence/raw/")
-    $allowedRoots = @("manifest.json", "bootstrap.js", "content", "locale", "skin")
+    $allowedRoots = @("manifest.json", "bootstrap.js", "LICENSE", "content", "locale", "skin")
 
     foreach ($requiredFile in $requiredFiles) {
         if ($entryNames -notcontains $requiredFile) {
@@ -56,7 +56,7 @@ try {
 
     $textExtensions = @(".js", ".json", ".ftl", ".svg")
     foreach ($entry in $archive.Entries) {
-        if (-not $entry.Name -or $textExtensions -notcontains [System.IO.Path]::GetExtension($entry.Name)) {
+        if (-not $entry.Name -or ($textExtensions -notcontains [System.IO.Path]::GetExtension($entry.Name) -and $entry.FullName -ne "LICENSE")) {
             continue
         }
         $entryStream = $entry.Open()
@@ -78,6 +78,25 @@ try {
                 throw "Packaged text entry must use LF line endings: $($entry.FullName)"
             }
         }
+    }
+
+    $licenseStream = $archive.GetEntry("LICENSE").Open()
+    try {
+        $reader = New-Object System.IO.StreamReader($licenseStream)
+        try {
+            $archivedLicense = $reader.ReadToEnd()
+        }
+        finally {
+            $reader.Dispose()
+        }
+    }
+    finally {
+        $licenseStream.Dispose()
+    }
+    $sourceLicense = [System.IO.File]::ReadAllText((Join-Path $repoRoot "LICENSE"))
+    $sourceLicense = $sourceLicense.Replace("`r`n", "`n").Replace("`r", "`n")
+    if ($archivedLicense -cne $sourceLicense) {
+        throw "Packaged LICENSE does not match the source LICENSE"
     }
 
     $manifestEntry = $archive.GetEntry("manifest.json")

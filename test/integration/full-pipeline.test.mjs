@@ -53,7 +53,7 @@ function crossrefResponse(doi, articleNumber) {
 async function createLifecycle(environment) {
   const PDFAD = loadScripts(PRODUCTION_SCRIPTS);
   const lifecycle = new PDFAD.PluginLifecycle({
-    id: "pdf-attachment-downloader@local",
+    id: "pdf-attachment-downloader@vic-c33.github.io",
     version: "0.1.0",
     rootURI: "resource://pdfad/",
     Zotero: environment.Zotero,

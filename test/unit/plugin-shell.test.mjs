@@ -6,10 +6,10 @@ import path from "node:path";
 
 test("manifest targets only Zotero 10.0.x", () => {
   const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
-  assert.equal(manifest.applications.zotero.id, "pdf-attachment-downloader@local");
+  assert.equal(manifest.applications.zotero.id, "pdf-attachment-downloader@vic-c33.github.io");
   assert.equal(
     manifest.applications.zotero.update_url,
-    "https://example.invalid/pdf-attachment-downloader/updates.json",
+    "https://raw.githubusercontent.com/Vic-c33/zotero-pdf-attachment-downloader/main/updates.json",
   );
   assert.equal(manifest.applications.zotero.strict_min_version, "10.0");
   assert.equal(manifest.applications.zotero.strict_max_version, "10.0.*");
