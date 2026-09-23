@@ -1,6 +1,8 @@
 # PDF Attachment Downloader for Zotero
 
-Manually download and attach PDFs for selected Zotero library items. This first version supports IEEE publications; the project name leaves room for other publishers in future versions.
+**English** | [简体中文](README.md)
+
+Manually download and attach PDFs for selected Zotero library items. This first version supports IEEE publications.
 
 ## What it does
 
@@ -19,9 +21,7 @@ Downloads start only when you invoke the command. The plugin does not bypass IEE
 
 ## Install
 
-When the first packaged release is available, download its `.xpi` file from [GitHub Releases](https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases). In Zotero, open **Tools → Plugins → Install Plugin From File**, select the XPI, and follow Zotero's prompts.
-
-No XPI is available from the source-code page itself. Until a Release is published, you can build one from the source using `npm run build` with Node.js 24 and PowerShell.
+Download the `.xpi` file from [GitHub Releases](https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases). In Zotero, open **Tools → Plugins → Install Plugin From File**, select the XPI, and follow Zotero's prompts.
 
 ## Use
 

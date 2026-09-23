@@ -1,6 +1,8 @@
 # Zotero PDF 附件下载器
 
-为选中的 Zotero 文献条目手动下载并添加 PDF 附件。首个版本支持 IEEE 出版物；项目名称也为将来支持其他出版商留出了空间。
+[English](README_en.md) | **简体中文**
+
+为选中的 Zotero 文献条目手动下载并添加 PDF 附件。首个版本支持 IEEE 出版物。
 
 ## 功能
 
@@ -19,9 +21,7 @@
 
 ## 安装
 
-首个打包版本发布后，从 [GitHub Releases](https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases) 下载其中的 `.xpi` 文件。在 Zotero 中打开 **工具 → 插件 → 从文件安装插件**，选择该 XPI，并按 Zotero 的提示操作。
-
-源码页面本身不提供 XPI。在 Release 发布之前，你可以使用 Node.js 24 和 PowerShell，从源码运行 `npm run build` 自行打包。
+从 [GitHub Releases](https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases) 下载 `.xpi` 文件。在 Zotero 中打开 **工具 → 插件 → 从文件安装插件**，选择该 XPI，并按 Zotero 的提示操作。
 
 ## 使用方法
 
