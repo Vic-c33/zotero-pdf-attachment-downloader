@@ -1,0 +1,13 @@
+Bootstrap Icons "download"
+
+Source:
+https://icons.getbootstrap.com/icons/download/
+https://github.com/twbs/icons
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+License: MIT
+
+Modifications:
+- Removed fixed width and height attributes.
+- Removed the Bootstrap CSS class.
+- Replaced currentColor with context-fill for Zotero theme integration.

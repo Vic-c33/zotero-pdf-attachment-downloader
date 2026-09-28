@@ -1,4 +1,5 @@
-pdf-attachment-downloader-command = Download PDF Attachment
+pdf-attachment-downloader-command =
+    .label = Download PDF Attachment
     .tooltiptext = Download and attach a validated PDF for the selected items
 pdf-attachment-downloader-toolbar-tooltip =
     .tooltiptext = Download and attach a validated PDF for the selected items

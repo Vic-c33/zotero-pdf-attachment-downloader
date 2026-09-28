@@ -54,7 +54,7 @@ try {
         }
     }
 
-    $textExtensions = @(".js", ".json", ".ftl", ".svg")
+    $textExtensions = @(".js", ".json", ".ftl", ".svg", ".txt")
     foreach ($entry in $archive.Entries) {
         if (-not $entry.Name -or ($textExtensions -notcontains [System.IO.Path]::GetExtension($entry.Name) -and $entry.FullName -ne "LICENSE")) {
             continue

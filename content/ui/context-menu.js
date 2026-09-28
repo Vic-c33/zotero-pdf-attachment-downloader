@@ -10,6 +10,7 @@ PDFAD.ContextMenuIntegration = class ContextMenuIntegration {
 
   mount() {
     if (this.mounted) return;
+    const icon = this.rootURI + "skin/download-pdf.svg";
     this.Zotero.MenuManager.registerMenu({
       menuID: this.menuID,
       pluginID: "pdf-attachment-downloader@vic-c33.github.io",
@@ -17,7 +18,7 @@ PDFAD.ContextMenuIntegration = class ContextMenuIntegration {
       menus: [{
         menuType: "menuitem",
         l10nID: "pdf-attachment-downloader-command",
-        icon: this.rootURI + "skin/download-pdf.svg",
+        icon,
         onShowing: (_event, context) => {
           const enabled = context.items.some((item) => this.eligibility.quickCheck(item));
           context.setVisible(enabled);

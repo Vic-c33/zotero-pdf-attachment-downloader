@@ -33,7 +33,7 @@ An existing PDF attachment is left unchanged. A failed download or a response th
 
 ## Current scope
 
-Only IEEE is supported in version 0.1.0. Whether a PDF can be downloaded depends on the access available to you; the plugin cannot grant a subscription. Downloading is manual and does not run automatically when items are added to your library.
+The current version supports IEEE only. Whether a PDF can be downloaded depends on the access available to you; the plugin cannot grant a subscription. Downloading is manual and does not run automatically when items are added to your library.
 
 To report a problem or request support for another publisher, use [GitHub Issues](https://github.com/Vic-c33/zotero-pdf-attachment-downloader/issues).
 

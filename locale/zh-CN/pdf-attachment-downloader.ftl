@@ -1,4 +1,5 @@
-pdf-attachment-downloader-command = 下载 PDF 附件
+pdf-attachment-downloader-command =
+    .label = 下载 PDF 附件
     .tooltiptext = 为选中的条目下载并附加经过校验的 PDF
 pdf-attachment-downloader-toolbar-tooltip =
     .tooltiptext = 为选中的条目下载并附加经过校验的 PDF

@@ -58,7 +58,7 @@ try {
 
     # Git checkout settings may materialize text files with LF or CRLF. Normalize
     # package inputs so identical commits produce identical XPI bytes.
-    $textExtensions = @(".js", ".json", ".ftl", ".svg")
+    $textExtensions = @(".js", ".json", ".ftl", ".svg", ".txt")
     $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
     Get-ChildItem -LiteralPath $stagingRoot -Recurse -File | ForEach-Object {
         if ($textExtensions -contains $_.Extension -or $_.Name -eq "LICENSE") {

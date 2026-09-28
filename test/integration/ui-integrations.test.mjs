@@ -192,6 +192,7 @@ test("context menu uses quick eligibility and delegates to the shared command", 
   assert.equal(registered[0].pluginID, "pdf-attachment-downloader@vic-c33.github.io");
   assert.equal(registered[0].target, "main/library/item");
   const menuItem = registered[0].menus[0];
+  assert.equal(menuItem.icon, "resource://pdfad/skin/download-pdf.svg");
   const state = { visible: null, enabled: null };
   menuItem.onShowing(null, {
     items: [{ allowed: false }, { allowed: true }],
