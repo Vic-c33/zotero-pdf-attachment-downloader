@@ -12,16 +12,6 @@
     });
   }
 
-  function isRepeatedTagFailure(download) {
-    if (download.status !== 502) return false;
-    try {
-      const tags = new URL(download.finalURL).searchParams.getAll("tag");
-      return tags.filter((value) => value === "1").length >= 2;
-    } catch (_error) {
-      return false;
-    }
-  }
-
   function combinedPrefix(download) {
     return `${download.responseMagic || ""}\n${download.fileMagic || ""}`.slice(0, 1024);
   }
@@ -32,9 +22,6 @@
       const lowerPrefix = prefix.toLowerCase();
       const mime = String(download.contentType || "").split(";", 1)[0].trim().toLowerCase();
 
-      if (isRepeatedTagFailure(download)) {
-        fail(PDFAD.ResultCode.SESSION_NOT_ESTABLISHED, "IEEE session was not established", download);
-      }
       if (download.status !== 200) {
         fail(PDFAD.ResultCode.HTTP_ERROR, "Unexpected HTTP status", download);
       }

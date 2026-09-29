@@ -131,6 +131,14 @@ PDFAD.DownloadQueue = class DownloadQueue {
           ? error.code
           : PDFAD.ResultCode.HTTP_ERROR;
       const result = { itemID, status: "failed", code };
+      if (provider && typeof provider.describeFailure === "function") {
+        try {
+          const messageID = provider.describeFailure(error);
+          if (messageID) result.messageID = messageID;
+        } catch (_error) {
+          // Keep the stable result code when provider-specific presentation fails.
+        }
+      }
       this.logger({
         stage: error && error.stage,
         itemID,

@@ -10,14 +10,21 @@
     return "";
   }
 
-  function httpError(error, code = PDFAD.ResultCode.HTTP_ERROR) {
+  function mappedErrorCode(candidate, status) {
+    const errorCodes = candidate && candidate.request && candidate.request.errorCodes;
+    return errorCodes && errorCodes[status]
+      ? errorCodes[status]
+      : PDFAD.ResultCode.HTTP_ERROR;
+  }
+
+  function httpError(error, candidate) {
     return new PDFAD.PluginError("HTTP request failed", {
-      code,
+      code: mappedErrorCode(candidate, error && error.status),
       stage: "download",
       cause: error,
       details: {
         status: error && error.status,
-        providerID: "ieee",
+        providerID: candidate && candidate.providerID,
       },
     });
   }
@@ -60,27 +67,36 @@
     }
 
     async download(candidate) {
+      const request = candidate && candidate.request;
+      if (!request || typeof request.url !== "string" || !request.url) {
+        throw new TypeError("Download candidate must include request.url");
+      }
+      const {
+        method = "GET",
+        url,
+        errorCodes: _errorCodes,
+        ...providerOptions
+      } = request;
+      const successCodes = Array.isArray(providerOptions.successCodes)
+        ? providerOptions.successCodes
+        : [200];
       let response;
       try {
-        response = await this.request("GET", candidate.pdfURL, {
+        response = await this.request(method, url, {
+          ...providerOptions,
           responseType: "arraybuffer",
-          timeout: 30000,
-          successCodes: [200],
-          headers: { Referer: candidate.landingURL },
+          successCodes,
         });
       } catch (error) {
         if (error && error.code === PDFAD.ResultCode.CANCELLED) throw error;
-        const code = error && error.status === 502
-          ? PDFAD.ResultCode.SESSION_NOT_ESTABLISHED
-          : PDFAD.ResultCode.HTTP_ERROR;
-        throw httpError(error, code);
+        throw httpError(error, candidate);
       }
 
-      if (response.status === 502) {
-        throw new PDFAD.PluginError("IEEE session was not established", {
-          code: PDFAD.ResultCode.SESSION_NOT_ESTABLISHED,
+      if (!successCodes.includes(response.status)) {
+        throw new PDFAD.PluginError("Unexpected HTTP status", {
+          code: mappedErrorCode(candidate, response.status),
           stage: "download",
-          details: { status: 502, providerID: candidate.providerID },
+          details: { status: response.status, providerID: candidate.providerID },
         });
       }
 
@@ -98,7 +114,7 @@
         fileBytes: stat.size,
         responseMagic: prefix(responseData),
         fileMagic: prefix(fileData),
-        finalURL: response.responseURL || candidate.pdfURL,
+        finalURL: response.responseURL || url,
         sourceURL: candidate.sourceURL,
       };
     }

@@ -99,13 +99,21 @@
 
   function candidate(articleNumber) {
     const sourceURL = `https://ieeexplore.ieee.org/document/${articleNumber}`;
+    const pdfURL =
+      `https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=${articleNumber}&ref=`;
     return {
       providerID,
       articleNumber,
-      landingURL: sourceURL,
-      pdfURL:
-        `https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=${articleNumber}&ref=`,
       sourceURL,
+      attachmentTitle: "IEEE Full Text PDF",
+      request: {
+        method: "GET",
+        url: pdfURL,
+        headers: { Referer: sourceURL },
+        timeout: 30000,
+        successCodes: [200],
+        errorCodes: { 502: PDFAD.ResultCode.SESSION_NOT_ESTABLISHED },
+      },
     };
   }
 
@@ -222,7 +230,10 @@
       if (error && error.code === PDFAD.ResultCode.MISSING_IDENTIFIER) {
         return "pdf-attachment-downloader-missing-identifier";
       }
-      return "pdf-attachment-downloader-identifier-resolution-failed";
+      if (error && error.code === PDFAD.ResultCode.IDENTIFIER_RESOLUTION_FAILED) {
+        return "pdf-attachment-downloader-identifier-resolution-failed";
+      }
+      return null;
     }
   };
 })();

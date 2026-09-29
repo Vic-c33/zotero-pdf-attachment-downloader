@@ -38,7 +38,7 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
           : undefined,
         formatResult: win && win.document.l10n
           ? (result) => win.document.l10n.formatValue(
-            PDFAD.resultMessageID(result.code),
+            result.messageID || PDFAD.resultMessageID(result.code),
           )
           : undefined,
       }),

@@ -195,13 +195,21 @@ export function fakeHTTP({
 
 export function ieeeCandidate(articleNumber = "10849561") {
   const landingURL = `https://ieeexplore.ieee.org/document/${articleNumber}`;
+  const pdfURL =
+    `https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=${articleNumber}&ref=`;
   return {
     providerID: "ieee",
     articleNumber,
-    landingURL,
-    pdfURL:
-      `https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=${articleNumber}&ref=`,
     sourceURL: landingURL,
+    attachmentTitle: "IEEE Full Text PDF",
+    request: {
+      method: "GET",
+      url: pdfURL,
+      headers: { Referer: landingURL },
+      timeout: 30000,
+      successCodes: [200],
+      errorCodes: { 502: "SESSION_NOT_ESTABLISHED" },
+    },
   };
 }
 

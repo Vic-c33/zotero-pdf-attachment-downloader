@@ -56,6 +56,9 @@ function queueFixture(overrides = {}) {
     async resolve(currentItem) {
       return ieeeCandidate(String(10849560 + currentItem.id));
     },
+    describeFailure() {
+      return "provider-specific-failure";
+    },
   };
   const dependencies = {
     Zotero: { Items: { getAsync: async (id) => items.get(id) } },
@@ -121,6 +124,7 @@ test("one item failure does not stop later items and result order is stable", as
 
   assert.deepEqual([...results].map((result) => result.itemID), [1, 2, 3]);
   assert.deepEqual([...results].map((result) => result.status), ["success", "failed", "success"]);
+  assert.equal(results[1].messageID, "provider-specific-failure");
   assert.deepEqual(
     { success: summary.success, skipped: summary.skipped, failed: summary.failed },
     { success: 2, skipped: 0, failed: 1 },

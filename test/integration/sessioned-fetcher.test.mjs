@@ -19,7 +19,7 @@ function loadFetcher() {
   ]);
 }
 
-test("download uses one isolated context and production request options", async () => {
+test("download uses the provider candidate request in one isolated context", async () => {
   const { SessionedFetcher } = loadFetcher();
   const { http, calls, cookieContext } = fakeHTTP({ body: validPDFBytes(12000) });
   const fetcher = new SessionedFetcher({
@@ -35,11 +35,13 @@ test("download uses one isolated context and production request options", async 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].options.userContextId, cookieContext.id);
   assert.equal(calls[0].options.responseType, "arraybuffer");
-  assert.equal(calls[0].options.timeout, 30000);
+  assert.equal(calls[0].method, value.request.method);
+  assert.equal(calls[0].url, value.request.url);
+  assert.equal(calls[0].options.timeout, value.request.timeout);
   assert.equal(calls[0].options.errorDelayMax, 0);
   assert.deepEqual([...calls[0].options.successCodes], [200]);
   assert.equal(calls[0].options.anon, undefined);
-  assert.equal(calls[0].options.headers.Referer, value.landingURL);
+  assert.equal(calls[0].options.headers.Referer, value.request.headers.Referer);
   assert.equal(result.responseBytes, 12000);
   assert.equal(result.fileBytes, 12000);
   assert.match(result.responseMagic, /^%PDF-/);
@@ -104,7 +106,7 @@ test("cancelAll cancels every active request and dispose releases the context on
   assert.equal(cookieContext.disposeCalls, 1);
 });
 
-test("a 502 HTML response maps to session-not-established without retry", async () => {
+test("candidate-specific status mapping handles a 502 without retry", async () => {
   const { SessionedFetcher, ResultCode } = loadFetcher();
   const { http, calls } = fakeHTTP({
     status: 502,
@@ -120,6 +122,48 @@ test("a 502 HTML response maps to session-not-established without retry", async 
     return true;
   });
   assert.equal(calls.length, 1);
+});
+
+test("download forwards provider request options without leaking a hard-coded provider ID", async () => {
+  const { SessionedFetcher, ResultCode } = loadFetcher();
+  const calls = [];
+  const http = {
+    newCookieContext: () => ({ id: 91, dispose() {} }),
+    async request(method, url, options) {
+      calls.push({ method, url, options });
+      const error = new Error("forbidden");
+      error.status = 403;
+      throw error;
+    },
+  };
+  const fetcher = new SessionedFetcher({ http, io: fakeIO(), tempFiles: fakeTempFiles() });
+  const candidate = {
+    providerID: "example",
+    sourceURL: "https://example.org/article/1",
+    attachmentTitle: "Example Full Text PDF",
+    request: {
+      method: "POST",
+      url: "https://api.example.org/pdf/1",
+      headers: { Authorization: "Bearer test" },
+      timeout: 12000,
+      successCodes: [200, 206],
+      body: "request-body",
+      errorCodes: { 403: ResultCode.NETWORK_REQUIRED },
+    },
+  };
+
+  await assert.rejects(fetcher.download(candidate), (error) => {
+    assert.equal(error.code, ResultCode.NETWORK_REQUIRED);
+    assert.equal(error.details.providerID, "example");
+    return true;
+  });
+  assert.equal(calls[0].method, "POST");
+  assert.equal(calls[0].url, candidate.request.url);
+  assert.equal(calls[0].options.headers.Authorization, "Bearer test");
+  assert.equal(calls[0].options.timeout, 12000);
+  assert.deepEqual([...calls[0].options.successCodes], [200, 206]);
+  assert.equal(calls[0].options.body, "request-body");
+  assert.equal(calls[0].options.responseType, "arraybuffer");
 });
 
 test("TempFileManager creates unique owned paths and disposes idempotently", async () => {

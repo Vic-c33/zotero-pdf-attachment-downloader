@@ -1,5 +1,10 @@
 (() => {
-  const attachmentTitle = "IEEE Full Text PDF";
+  function attachmentTitle(candidate) {
+    const title = candidate && typeof candidate.attachmentTitle === "string"
+      ? candidate.attachmentTitle.trim()
+      : "";
+    return title || "Full Text PDF";
+  }
 
   function isValidatedInput({ parentItem, candidate, download } = {}) {
     if (!parentItem || parentItem.id === undefined || parentItem.id === null) return false;
@@ -54,8 +59,9 @@
         );
       }
 
+      const title = attachmentTitle(candidate);
       const fileBaseName = this.Zotero.Attachments.getFileBaseNameFromItem(parentItem, {
-        attachmentTitle,
+        attachmentTitle: title,
       });
 
       let attachment;
@@ -63,7 +69,7 @@
         attachment = await this.Zotero.Attachments.importFromFile({
           file: download.path,
           parentItemID: parentItem.id,
-          title: attachmentTitle,
+          title,
           fileBaseName,
           contentType: "application/pdf",
           moveFile: true,

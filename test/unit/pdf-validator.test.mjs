@@ -30,7 +30,7 @@ test("valid PDFs pass with PDF or generic MIME types", () => {
   assert.equal(validator.validate(download({ contentType: "application/octet-stream" })), true);
 });
 
-test("non-200 and repeated-tag 502 responses use stable errors", () => {
+test("all non-200 responses use the generic HTTP error", () => {
   const { validator, ResultCode } = createValidator();
 
   assert.throws(
@@ -48,7 +48,7 @@ test("non-200 and repeated-tag 502 responses use stable errors", () => {
           finalURL: "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tag=1&tag=1",
         }),
       ),
-    (error) => error.code === ResultCode.SESSION_NOT_ESTABLISHED,
+    (error) => error.code === ResultCode.HTTP_ERROR,
   );
 });
 

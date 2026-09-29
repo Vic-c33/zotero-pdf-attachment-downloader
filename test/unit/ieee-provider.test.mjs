@@ -36,13 +36,20 @@ test("direct IEEE URL and accepted Extra keys construct trusted candidates", asy
 
   for (const item of cases) {
     assert.equal(provider.match(item), true);
-    assert.deepEqual({ ...(await provider.resolve(item, fakeSession())) }, {
+    const candidate = await provider.resolve(item, fakeSession());
+    assert.deepEqual(JSON.parse(JSON.stringify(candidate)), {
       providerID: "ieee",
       articleNumber: "10849561",
-      landingURL: "https://ieeexplore.ieee.org/document/10849561",
-      pdfURL:
-        "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=10849561&ref=",
       sourceURL: "https://ieeexplore.ieee.org/document/10849561",
+      attachmentTitle: "IEEE Full Text PDF",
+      request: {
+        method: "GET",
+        url: "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=10849561&ref=",
+        headers: { Referer: "https://ieeexplore.ieee.org/document/10849561" },
+        timeout: 30000,
+        successCodes: [200],
+        errorCodes: { 502: "SESSION_NOT_ESTABLISHED" },
+      },
     });
   }
 });
@@ -192,6 +199,16 @@ test("missing reliable identifiers fail with a stable code and message ID", asyn
   });
   assert.equal(
     provider.describeFailure(new Error("unknown")),
-    "pdf-attachment-downloader-identifier-resolution-failed",
+    null,
   );
+});
+
+test("provider-specific failure descriptions do not mask download-stage errors", () => {
+  const { provider, PluginError, ResultCode } = createProvider();
+  const error = new PluginError("download failed", {
+    code: ResultCode.SESSION_NOT_ESTABLISHED,
+    stage: "download",
+  });
+
+  assert.equal(provider.describeFailure(error), null);
 });

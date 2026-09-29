@@ -31,7 +31,11 @@ test("imports one validated PDF under the original parent", async () => {
   const zotero = fakeZoteroAttachments({ attachment });
   const { importer } = createImporter(zotero);
   const parentItem = { id: 10 };
-  const candidate = ieeeCandidate();
+  const candidate = {
+    ...ieeeCandidate(),
+    providerID: "example",
+    attachmentTitle: "Example Full Text PDF",
+  };
 
   const result = await importer.importValidated({
     parentItem,
@@ -41,11 +45,11 @@ test("imports one validated PDF under the original parent", async () => {
 
   assert.equal(zotero.baseNameCalls.length, 1);
   assert.equal(zotero.baseNameCalls[0].parentItem, parentItem);
-  assert.equal(zotero.baseNameCalls[0].options.attachmentTitle, "IEEE Full Text PDF");
+  assert.equal(zotero.baseNameCalls[0].options.attachmentTitle, "Example Full Text PDF");
   assert.equal(zotero.importCalls.length, 1);
   assert.equal(zotero.importCalls[0].file, "C:/Temp/paper.pdf");
   assert.equal(zotero.importCalls[0].parentItemID, parentItem.id);
-  assert.equal(zotero.importCalls[0].title, "IEEE Full Text PDF");
+  assert.equal(zotero.importCalls[0].title, "Example Full Text PDF");
   assert.equal(zotero.importCalls[0].fileBaseName, "ieee-full-text");
   assert.equal(zotero.importCalls[0].contentType, "application/pdf");
   assert.equal(zotero.importCalls[0].moveFile, true);
