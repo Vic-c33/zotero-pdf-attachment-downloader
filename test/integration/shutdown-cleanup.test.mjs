@@ -12,7 +12,8 @@ import { loadScripts } from "../helpers/load-scripts.mjs";
 
 const SCRIPTS = [
   "content/errors.js", "content/batch-summary.js", "content/providers/registry.js",
-  "content/item-eligibility.js", "content/providers/ieee.js", "content/temp-file-manager.js",
+  "content/item-eligibility.js", "content/providers/arxiv.js", "content/providers/ieee.js",
+  "content/temp-file-manager.js",
   "content/sessioned-fetcher.js", "content/pdf-validator.js", "content/attachment-importer.js",
   "content/progress-reporter.js", "content/queue.js", "content/command.js",
   "content/ui/toolbar.js", "content/ui/context-menu.js", "content/ui/shortcut.js",

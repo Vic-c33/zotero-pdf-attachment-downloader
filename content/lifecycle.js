@@ -21,6 +21,7 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
       getItems: (itemIDs) => Zotero.Items.getAsync(itemIDs),
     });
     this.providers = new PDFAD.ProviderRegistry();
+    this.providers.register(new PDFAD.ArxivProvider(), 200);
     this.providers.register(new PDFAD.IEEEProvider(), 100);
 
     this.command = new PDFAD.DownloadCommand({

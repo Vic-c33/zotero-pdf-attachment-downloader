@@ -11,6 +11,7 @@ PDFAD.init = async function (context) {
     "content/batch-summary.js",
     "content/providers/registry.js",
     "content/item-eligibility.js",
+    "content/providers/arxiv.js",
     "content/providers/ieee.js",
     "content/temp-file-manager.js",
     "content/sessioned-fetcher.js",
