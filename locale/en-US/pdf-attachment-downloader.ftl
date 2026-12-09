@@ -15,3 +15,6 @@ pdf-attachment-downloader-invalid-pdf = The downloaded file is not a valid PDF.
 pdf-attachment-downloader-attachment-failed = Zotero could not save the PDF attachment.
 pdf-attachment-downloader-cancelled = PDF attachment download was cancelled.
 pdf-attachment-downloader-summary-counts = Attached: { $success }; skipped: { $skipped }; failed: { $failed }
+pdf-attachment-downloader-tag-trigger =
+    .label = Enable tag-triggered downloads
+pdf-attachment-downloader-tag-trigger-help = Add { "#fetch-pdf" } to an item in My Library to request a download. For a synced library, enable this on the client that will download PDFs.

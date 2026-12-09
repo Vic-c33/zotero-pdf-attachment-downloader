@@ -29,6 +29,7 @@ const PRODUCTION_SCRIPTS = [
   "content/ui/toolbar.js",
   "content/ui/context-menu.js",
   "content/ui/shortcut.js",
+  "content/tag-trigger.js",
   "content/lifecycle.js",
 ];
 

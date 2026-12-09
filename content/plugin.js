@@ -20,6 +20,7 @@ PDFAD.init = async function (context) {
     "content/progress-reporter.js",
     "content/queue.js",
     "content/command.js",
+    "content/tag-trigger.js",
     "content/ui/toolbar.js",
     "content/ui/context-menu.js",
     "content/ui/shortcut.js",

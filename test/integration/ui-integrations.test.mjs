@@ -213,6 +213,8 @@ test("lifecycle survives missing toolbar and shuts down in cleanup order", async
   const registered = [];
   const Zotero = {
     Libraries: { get: () => ({ editable: true }) },
+    Prefs: { get: () => false, registerObserver: () => null },
+    PreferencePanes: { register: async () => null },
     Items: { getAsync: async () => [] },
     HTTP: {},
     Attachments: {},
@@ -240,6 +242,7 @@ test("lifecycle survives missing toolbar and shuts down in cleanup order", async
     "content/ui/toolbar.js",
     "content/ui/context-menu.js",
     "content/ui/shortcut.js",
+    "content/tag-trigger.js",
     "content/lifecycle.js",
   ]);
   const lifecycle = new PDFAD.PluginLifecycle({
@@ -288,6 +291,8 @@ test("lifecycle removes every UI resource when command shutdown fails", async ()
   const unregistered = [];
   const Zotero = {
     Libraries: { get: () => ({ editable: true }) },
+    Prefs: { get: () => false, registerObserver: () => null },
+    PreferencePanes: { register: async () => null },
     Items: { getAsync: async () => [] },
     HTTP: {},
     Attachments: {},
@@ -305,6 +310,7 @@ test("lifecycle removes every UI resource when command shutdown fails", async ()
     "content/sessioned-fetcher.js", "content/pdf-validator.js", "content/attachment-importer.js",
     "content/progress-reporter.js", "content/queue.js", "content/command.js",
     "content/ui/toolbar.js", "content/ui/context-menu.js", "content/ui/shortcut.js",
+    "content/tag-trigger.js",
     "content/lifecycle.js",
   ]);
   const lifecycle = new PDFAD.PluginLifecycle({

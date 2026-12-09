@@ -108,6 +108,7 @@ test("plugin loads lifecycle once and delegates global entry points", async () =
     ["load", "resource://pdfad/content/progress-reporter.js"],
     ["load", "resource://pdfad/content/queue.js"],
     ["load", "resource://pdfad/content/command.js"],
+    ["load", "resource://pdfad/content/tag-trigger.js"],
     ["load", "resource://pdfad/content/ui/toolbar.js"],
     ["load", "resource://pdfad/content/ui/context-menu.js"],
     ["load", "resource://pdfad/content/ui/shortcut.js"],

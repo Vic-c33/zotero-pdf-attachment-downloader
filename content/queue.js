@@ -22,7 +22,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
     this.cancelled = false;
   }
 
-  async run(itemIDs) {
+  async run(itemIDs, { shouldProcess } = {}) {
     const results = [];
     try {
       for (const itemID of itemIDs) {
@@ -30,7 +30,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
           results.push({ itemID, status: "failed", code: PDFAD.ResultCode.CANCELLED });
           continue;
         }
-        results.push(await this.processItem(itemID));
+        results.push(await this.processItem(itemID, shouldProcess));
       }
       return results;
     } finally {
@@ -53,12 +53,22 @@ PDFAD.DownloadQueue = class DownloadQueue {
     }
   }
 
-  async processItem(itemID) {
+  checkCancellation(item, shouldProcess, stage) {
+    if (this.cancelled || (shouldProcess && !shouldProcess(item))) {
+      throw new PDFAD.PluginError("Download cancelled", {
+        code: PDFAD.ResultCode.CANCELLED,
+        stage,
+      });
+    }
+  }
+
+  async processItem(itemID, shouldProcess) {
     let item;
     let provider;
     let download;
     try {
       item = await this.Zotero.Items.getAsync(itemID);
+      if (shouldProcess) this.checkCancellation(item, shouldProcess, "eligibility");
       this.reporter.startItem(item);
 
       const eligibility = await this.eligibility.evaluate(item);
@@ -68,6 +78,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
         return result;
       }
 
+      this.checkCancellation(item, shouldProcess, "identifier");
       provider = this.providers.find(item);
       if (!provider) {
         const result = {
@@ -80,19 +91,9 @@ PDFAD.DownloadQueue = class DownloadQueue {
       }
 
       const candidate = await provider.resolve(item, this.fetcher);
-      if (this.cancelled) {
-        throw new PDFAD.PluginError("Download cancelled", {
-          code: PDFAD.ResultCode.CANCELLED,
-          stage: "download",
-        });
-      }
+      this.checkCancellation(item, shouldProcess, "download");
       download = await this.fetcher.download(candidate);
-      if (this.cancelled) {
-        throw new PDFAD.PluginError("Download cancelled", {
-          code: PDFAD.ResultCode.CANCELLED,
-          stage: "download",
-        });
-      }
+      this.checkCancellation(item, shouldProcess, "download");
       this.validator.validate(download);
       item = await this.Zotero.Items.getAsync(itemID);
       const finalEligibility = await this.eligibility.evaluate(item);
@@ -105,12 +106,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
         await this.reporter.completeItem(item, result);
         return result;
       }
-      if (this.cancelled) {
-        throw new PDFAD.PluginError("Download cancelled", {
-          code: PDFAD.ResultCode.CANCELLED,
-          stage: "attachment",
-        });
-      }
+      this.checkCancellation(item, shouldProcess, "attachment");
       const attachment = await this.importer.importValidated({
         parentItem: item,
         candidate,

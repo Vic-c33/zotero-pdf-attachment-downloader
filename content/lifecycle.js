@@ -4,6 +4,7 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
     this.windows = new Map();
     this.started = false;
     this.command = null;
+    this.tagTrigger = null;
     this.contextMenu = null;
     this.eligibility = null;
     this.providers = null;
@@ -11,7 +12,7 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
 
   async startup() {
     if (this.started) return;
-    const { Zotero, IOUtils, PathUtils, rootURI } = this.context;
+    const { id, Zotero, IOUtils, PathUtils, rootURI } = this.context;
     const logger = (entry) => {
       if (typeof Zotero.debug === "function") Zotero.debug(`[PDFAD] ${JSON.stringify(entry)}`);
     };
@@ -25,6 +26,8 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
     this.providers.register(new PDFAD.IEEEProvider(), 100);
 
     this.command = new PDFAD.DownloadCommand({
+      nextTurn: () => Zotero.Promise.delay(0),
+      logger,
       reporterFactory: (win) => new PDFAD.ProgressReporter({
         Zotero,
         formatHeadline: win && win.document.l10n
@@ -70,7 +73,16 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
       rootURI,
     });
     this.contextMenu.mount();
+    this.tagTrigger = new PDFAD.TagTrigger({
+      Zotero, pluginID: id, command: this.command, eligibility: this.eligibility, logger,
+    });
     this.started = true;
+    try {
+      await this.tagTrigger.startup();
+    } catch (error) {
+      await this.shutdown();
+      throw error;
+    }
   }
 
   async addToWindow(win) {
@@ -133,12 +145,15 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
         if (!firstError) firstError = error;
       }
     };
+    const stopTagTrigger = attempt(() => this.tagTrigger.shutdown());
     await attempt(() => this.command.shutdown());
+    await stopTagTrigger;
     for (const win of [...this.windows.keys()]) {
       await attempt(() => this.removeFromWindow(win));
     }
     await attempt(() => this.contextMenu.unmount());
     this.command = null;
+    this.tagTrigger = null;
     this.contextMenu = null;
     this.eligibility = null;
     this.providers = null;

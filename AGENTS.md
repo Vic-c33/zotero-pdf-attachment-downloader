@@ -18,7 +18,7 @@
 - `content/lifecycle.js`：依赖组装、provider 显式注册、窗口挂载及关闭清理。
 - `content/providers/`：来源识别、候选 PDF 解析及来源特定错误说明。
 - `content/queue.js`、`sessioned-fetcher.js`、`pdf-validator.js`、`attachment-importer.js`：串行队列、请求、验证和附件导入。
-- `content/ui/`、`locale/`、`skin/`：界面入口、中英文 Fluent 文案及图标/第三方许可。
+- `content/tag-trigger.js`：标签事件过滤、开关及状态写回。`content/ui/`、`content/preferences.xhtml`、`locale/`、`skin/`：界面入口、偏好页、中英文 Fluent 文案及图标/第三方许可。
 - `test/unit/`、`test/integration/`：Node.js 测试及模拟 Zotero 环境；`test/helpers/` 提供脚本加载和测试替身。
 - `scripts/`：PowerShell 构建与包检查；`dist/` 和 `.test-tmp/` 为忽略的生成目录。
 - `README.md`、`README_en.md` 是公开用户文档，功能、使用方法和限制应语义一致。
@@ -26,7 +26,7 @@
 
 ## 必须保持的行为
 
-- 仅在用户手动触发时下载；工具栏、右键菜单和快捷键共用命令入口。保持防重复运行、输入框快捷键保护和串行处理。
+- 下载来自显式的手动命令或用户开启功能后新增的个人库 `#fetch-pdf` 标签。工具栏、右键菜单、快捷键和标签入口共用串行调度。保持防重复运行、输入框快捷键保护和下载取消能力。
 - 跳过已有且文件实际存在的 PDF 附件，不覆盖已有附件；导入前重新检查条目资格，避免处理过程中产生重复附件。
 - 只依据可靠标识符选择来源；保留严格解析、标识冲突处理和显式 arXiv 版本。不要猜测文章编号或根据标题模糊匹配后直接下载。
 - provider 按注册优先级匹配；当前 arXiv 为 200、IEEE 为 100。匹配来源失败后不自动换另一 provider。

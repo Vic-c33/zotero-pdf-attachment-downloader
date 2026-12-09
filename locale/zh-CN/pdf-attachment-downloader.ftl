@@ -15,3 +15,6 @@ pdf-attachment-downloader-invalid-pdf = 下载的文件不是有效 PDF。
 pdf-attachment-downloader-attachment-failed = Zotero 无法保存 PDF 附件。
 pdf-attachment-downloader-cancelled = 已取消 PDF 附件下载。
 pdf-attachment-downloader-summary-counts = 已附加：{ $success }；已跳过：{ $skipped }；失败：{ $failed }
+pdf-attachment-downloader-tag-trigger =
+    .label = 启用标签触发下载
+pdf-attachment-downloader-tag-trigger-help = 在个人文献库为条目新增 { "#fetch-pdf" } 可提交下载。同一同步库只需在负责下载的客户端开启。

@@ -367,6 +367,8 @@ export function fakePipelineEnvironment({ items = [], httpHandler, importHandler
 
   const Zotero = {
     Libraries: { get: () => ({ editable: true }) },
+    Prefs: { get: () => false, registerObserver: () => null },
+    PreferencePanes: { register: async () => null },
     Items: {
       async getAsync(value) {
         return Array.isArray(value)

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "PDF Attachment Downloader",
   "version": "0.2.0",
-  "description": "Manually downloads and attaches validated PDFs for selected Zotero items.",
+  "description": "Downloads and attaches validated PDFs for Zotero items, with optional tag-triggered downloads.",
   "icons": { "48": "skin/download-pdf.svg" },
   "applications": {
     "zotero": {
