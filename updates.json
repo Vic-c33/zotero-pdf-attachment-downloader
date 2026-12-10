@@ -3,9 +3,9 @@
     "pdf-attachment-downloader@vic-c33.github.io": {
       "updates": [
         {
-          "version": "0.2.0",
-          "update_link": "https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases/download/v0.2.0/pdf-attachment-downloader-0.2.0.xpi",
-          "update_hash": "sha256:e2117e74ffb1367dcb6888f03532eda1d4715b880a5b01f5c4a8dd24c60775f5",
+          "version": "0.3.0",
+          "update_link": "https://github.com/Vic-c33/zotero-pdf-attachment-downloader/releases/download/v0.3.0/pdf-attachment-downloader-0.3.0.xpi",
+          "update_hash": "sha256:e978911ae9d53091b29fac3a809f970b188807e8d4a9c34889af16e0d03a1dda",
           "applications": {
             "zotero": {
               "strict_min_version": "10.0",
