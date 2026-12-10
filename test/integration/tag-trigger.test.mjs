@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { setImmediate as nextTurn } from "node:timers/promises";
 
 import {
@@ -351,6 +352,38 @@ test("the manual snapshot has priority between tag jobs and the two sources shar
   await until(() => second.writes === 1);
   assert.deepEqual(env.importCalls.map((call) => call.parentItemID), [1, 3, 2]);
   assert.equal(env.progressWindows.length, 1);
+  await env.lifecycle.shutdown();
+});
+
+test("an existing local PDF is visibly skipped before the request tags are cleared", async () => {
+  const item = taggedItem(1, { tags: [requestTag, failedTag, "keep"], attachmentIDs: [12] });
+  const env = await fixture([item, fakeAttachment({ id: 12, pdf: true })], {
+    enabled: true, withWindow: true,
+  });
+  const skipID = "pdf-attachment-downloader-existing-pdf";
+  const ftl = readFileSync("locale/zh-CN/pdf-attachment-downloader.ftl", "utf8");
+  const message = ftl.match(/^pdf-attachment-downloader-existing-pdf = ([^\r\n]+)$/m)?.[1];
+  const formatValue = env.win.document.l10n.formatValue;
+  env.win.document.l10n.formatValue = (id, args) => id === skipID ? message : formatValue(id, args);
+
+  let textAtSave;
+  const save = item.save.bind(item);
+  item.save = async (options) => {
+    textAtSave = env.progressWindows[0]?.items[0]?.text;
+    return save(options);
+  };
+
+  env.notify("1-4");
+  await until(() => env.progressWindows[0]?.closeTimers.length === 1);
+  const [window] = env.progressWindows;
+  assert.equal(window.items[0].text, "Item 1: 已跳过，条目已有 PDF 附件。");
+  assert.equal(textAtSave, window.items[0].text);
+  assert.equal(window.items[0].errors, 0);
+  assert.deepEqual(window.headlines, ["0/1/0"]);
+  assert.deepEqual([...item.stored], ["keep"]);
+  assert.equal(item.writes, 1);
+  assert.equal(env.httpCalls.length, 0);
+  assert.equal(env.importCalls.length, 0);
   await env.lifecycle.shutdown();
 });
 

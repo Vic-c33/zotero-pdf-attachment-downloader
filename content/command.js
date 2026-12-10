@@ -123,8 +123,8 @@ PDFAD.DownloadCommand = class DownloadCommand {
         await this.finishTagItem(job.itemID, result, { willRetry: true });
         return;
       }
-      await job.trigger.settle(job.itemID, result, isActive);
-      if (isActive()) await this.finishTagItem(job.itemID, result);
+      await this.finishTagItem(job.itemID, result);
+      if (isActive()) await job.trigger.settle(job.itemID, result, isActive);
     } catch (_error) {
       this.logger({ stage: "tag-download", itemID: job.itemID, code: "TAG_JOB_FAILED" });
     } finally {
