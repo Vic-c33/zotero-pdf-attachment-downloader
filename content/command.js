@@ -1,7 +1,8 @@
 PDFAD.DownloadCommand = class DownloadCommand {
-  constructor({ queueFactory, reporterFactory, nextTurn, logger = () => {} }) {
+  constructor({ queueFactory, reporterFactory, tagReporterFactory, nextTurn, logger = () => {} }) {
     this.queueFactory = queueFactory;
     this.reporterFactory = reporterFactory;
+    this.tagReporterFactory = tagReporterFactory;
     this.nextTurn = nextTurn;
     this.logger = logger;
     this.runningPromise = null;
@@ -10,6 +11,7 @@ PDFAD.DownloadCommand = class DownloadCommand {
     this.pendingManual = null;
     this.pendingTags = new Map();
     this.tagTurn = null;
+    this.tagProgress = null;
     this.stopped = false;
   }
 
@@ -45,7 +47,7 @@ PDFAD.DownloadCommand = class DownloadCommand {
       return;
     }
 
-    this.pendingTags.set(itemID, trigger);
+    this.pendingTags.set(itemID, { trigger, retried: false });
     this.scheduleTags();
   }
 
@@ -60,9 +62,9 @@ PDFAD.DownloadCommand = class DownloadCommand {
       this.tagTurn = null;
       if (this.stopped || this.activeJob || !this.pendingTags.size) return;
 
-      const [itemID, trigger] = this.pendingTags.entries().next().value;
+      const [itemID, request] = this.pendingTags.entries().next().value;
       this.pendingTags.delete(itemID);
-      return this.startJob({ mode: "tag", itemID, itemIDs: [itemID], trigger });
+      return this.startJob({ mode: "tag", itemID, itemIDs: [itemID], ...request });
     }).catch(() => {
       if (this.tagTurn === turn) this.tagTurn = null;
       this.logger({ stage: "tag-download", code: "TAG_JOB_FAILED" });
@@ -99,7 +101,10 @@ PDFAD.DownloadCommand = class DownloadCommand {
     }
 
     const isActive = () => !this.stopped && !job.cancelled;
-    const reporter = { startItem() {}, completeItem() {} };
+    const reporter = {
+      startItem: (item) => this.startTagItem(item),
+      completeItem() {},
+    };
     try {
       this.activeQueue = this.queueFactory({ reporter });
       const [result] = await this.activeQueue.run(job.itemIDs, {
@@ -113,15 +118,72 @@ PDFAD.DownloadCommand = class DownloadCommand {
         this.enqueueTag(job.itemID, job.trigger);
         return;
       }
+      if (result.retryable && !job.retried) {
+        this.pendingTags.set(job.itemID, { trigger: job.trigger, retried: true });
+        await this.finishTagItem(job.itemID, result, { willRetry: true });
+        return;
+      }
       await job.trigger.settle(job.itemID, result, isActive);
+      if (isActive()) await this.finishTagItem(job.itemID, result);
     } catch (_error) {
       this.logger({ stage: "tag-download", itemID: job.itemID, code: "TAG_JOB_FAILED" });
+    } finally {
+      if (!this.pendingTags.size) await this.closeTagProgress();
+    }
+  }
+
+  startTagItem(item) {
+    try {
+      if (!this.tagProgress) {
+        const reporter = this.tagReporterFactory?.();
+        if (!reporter) return;
+        this.tagProgress = { reporter, pendingItems: new Set(), results: [] };
+      }
+      const { pendingItems, reporter } = this.tagProgress;
+      const reuse = pendingItems.has(item.id);
+      pendingItems.add(item.id);
+      reporter.startItem(item, { reuse });
+    } catch (_error) {
+      this.logger({ stage: "tag-progress", code: "TAG_PROGRESS_FAILED" });
+    }
+  }
+
+  async finishTagItem(itemID, result, { willRetry = false } = {}) {
+    const progress = this.tagProgress;
+    if (!progress?.pendingItems.has(itemID)) return;
+    const item = { id: itemID };
+    try {
+      if (willRetry) {
+        await progress.reporter.retryItem(item);
+      } else {
+        progress.pendingItems.delete(itemID);
+        progress.results.push(result);
+        await progress.reporter.completeItem(item, result);
+      }
+    } catch (_error) {
+      this.logger({ stage: "tag-progress", code: "TAG_PROGRESS_FAILED" });
+    }
+  }
+
+  async closeTagProgress({ cancelled = false } = {}) {
+    const progress = this.tagProgress;
+    if (!progress) return;
+    this.tagProgress = null;
+    try {
+      if (cancelled) {
+        progress.reporter.close();
+      } else {
+        await progress.reporter.finish(PDFAD.BatchSummary.from(progress.results));
+      }
+    } catch (_error) {
+      this.logger({ stage: "tag-progress", code: "TAG_PROGRESS_FAILED" });
     }
   }
 
   stopTagJobs() {
     this.pendingTags.clear();
     this.tagTurn = null;
+    void this.closeTagProgress({ cancelled: true });
     if (this.activeJob?.mode === "tag" && !this.activeJob.cancelled) {
       this.activeJob.cancelled = true;
       this.activeQueue?.cancel();

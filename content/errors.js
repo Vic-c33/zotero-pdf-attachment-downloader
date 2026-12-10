@@ -32,12 +32,13 @@
   }
 
   PDFAD.PluginError = class PluginError extends Error {
-    constructor(message, { code, stage, cause, details } = {}) {
+    constructor(message, { code, stage, cause, details, retryable } = {}) {
       super(message);
       this.name = "PluginError";
       this.code = code;
       this.stage = stage;
       if (cause !== undefined) this.cause = cause;
+      if (retryable) this.retryable = true;
       this.details = sanitizeDetails(details);
     }
   };

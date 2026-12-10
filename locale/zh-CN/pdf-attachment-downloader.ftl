@@ -18,3 +18,4 @@ pdf-attachment-downloader-summary-counts = 已附加：{ $success }；已跳过�
 pdf-attachment-downloader-tag-trigger =
     .label = 启用标签触发下载
 pdf-attachment-downloader-tag-trigger-help = 在个人文献库为条目新增 { "#fetch-pdf" } 可提交下载。同一同步库只需在负责下载的客户端开启。
+pdf-attachment-downloader-retry-queued = 已排到队尾，将重试一次。

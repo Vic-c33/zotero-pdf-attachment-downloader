@@ -19,11 +19,14 @@
     return resultMessageIDs[code] || "pdf-attachment-downloader-download-failed";
   };
 
+  function defaultHeadline({ success, skipped, failed }) {
+    return `PDF attachments: ${success} attached, ${skipped} skipped, ${failed} failed`;
+  }
+
   PDFAD.ProgressReporter = class ProgressReporter {
     constructor({ Zotero, formatHeadline, formatResult } = {}) {
       this.Zotero = Zotero;
-      this.formatHeadline = formatHeadline || ((summary) =>
-        `PDF attachments: ${summary.success} attached, ${summary.skipped} skipped, ${summary.failed} failed`);
+      this.formatHeadline = formatHeadline || defaultHeadline;
       this.formatResult = formatResult || (async (result) => result.code || "PDF download failed");
       this.window = new Zotero.ProgressWindow({ closeOnClick: true });
       this.items = new Map();
@@ -31,11 +34,13 @@
       this.window.show();
     }
 
-    startItem(item) {
+    startItem(item, { reuse = false } = {}) {
       const title = typeof item.getDisplayTitle === "function"
         ? item.getDisplayTitle()
         : String(item.id);
-      const progress = new this.window.ItemProgress("attachmentPDF", title);
+      const existing = reuse ? this.items.get(item.id) : null;
+      const progress = existing || new this.window.ItemProgress("attachmentPDF", title);
+      if (existing) existing.setText(title);
       progress.setProgress(50);
       this.items.set(item.id, progress);
       this.titles.set(item.id, title);
@@ -46,21 +51,42 @@
       if (!progress) return;
       if (result.status === "failed") progress.setError();
       else progress.setProgress(100);
-      if (result.status !== "success") {
-        let message;
-        try {
-          message = await this.formatResult(result);
-        } catch (_error) {
-          message = result.code || "PDF download failed";
-        }
-        if (message) progress.setText(`${this.titles.get(item.id)}: ${message}`);
+      if (result.status !== "success") await this.setResultText(item, result);
+    }
+
+    async retryItem(item) {
+      await this.setResultText(item, {
+        messageID: "pdf-attachment-downloader-retry-queued",
+        code: "Queued for one retry",
+      });
+    }
+
+    async setResultText(item, result) {
+      let message;
+      try {
+        message = await this.formatResult(result);
+      } catch (_error) {
+        message = result.code || "PDF download failed";
       }
+      if (message) this.items.get(item.id)?.setText(`${this.titles.get(item.id)}: ${message}`);
+    }
+
+    close() {
+      this.window.close();
     }
 
     async finish(summary) {
-      const headline = await this.formatHeadline(summary);
-      this.window.changeHeadline(headline);
-      this.window.startCloseTimer(8000);
+      let headline;
+      try {
+        headline = await this.formatHeadline(summary);
+      } catch (_error) {
+        headline = defaultHeadline(summary);
+      }
+      try {
+        this.window.changeHeadline(headline);
+      } finally {
+        this.window.startCloseTimer(8000);
+      }
     }
   };
 })();

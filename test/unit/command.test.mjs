@@ -83,6 +83,10 @@ test("ProgressReporter shows a localized reason for failed items", async () => {
   ]);
   assert.deepEqual(windows[0].headlines, ["0/0/1"]);
   assert.deepEqual(windows[0].closeTimers, [8000]);
+  reporter.formatHeadline = async () => { throw new Error("localization unavailable"); };
+  await reporter.finish(BatchSummary.from([{ status: "failed" }]));
+  assert.match(windows[0].headlines[1], /1 failed/);
+  assert.deepEqual(windows[0].closeTimers, [8000, 8000]);
 });
 
 test("a second trigger never starts another queue", async () => {

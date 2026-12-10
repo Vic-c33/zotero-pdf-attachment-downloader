@@ -53,9 +53,12 @@ function taggedItem(id, { tags = [requestTag, "keep"], attachmentIDs = [], ...fi
   });
 }
 
-async function fixture(items, { enabled = false, httpHandler = pdf, importHandler } = {}) {
+async function fixture(items, { enabled = false, withWindow = false, httpHandler = pdf, importHandler } = {}) {
   const env = fakePipelineEnvironment({ items, httpHandler, importHandler });
   const { Zotero } = env;
+  Zotero.getMainWindow = () => withWindow ? env.win : null;
+  env.win.document.l10n.formatValue = async (id, counts) =>
+    counts ? `${counts.success}/${counts.skipped}/${counts.failed}` : id;
   const observers = new Map();
   const prefs = new Map();
   const logs = [];
@@ -110,6 +113,168 @@ async function fixture(items, { enabled = false, httpHandler = pdf, importHandle
     },
   };
 }
+
+test("a timed-out tag request retries once at the tail and reports only final outcomes", async () => {
+  const first = taggedItem(1, { url: "https://arxiv.org/abs/2401.00511" });
+  const second = taggedItem(2, { url: "https://arxiv.org/abs/2401.00512" });
+  const third = taggedItem(3, { url: "https://arxiv.org/abs/2401.00513" });
+  const retryGate = deferred();
+  class TimeoutException extends Error {}
+  let firstAttempts = 0;
+  const env = await fixture([first, second, third], {
+    enabled: true,
+    withWindow: true,
+    httpHandler: ({ url }) => {
+      if (url.endsWith("2401.00511")) {
+        if (++firstAttempts === 1) throw new TimeoutException();
+        return retryGate.promise;
+      }
+      if (url.endsWith("2401.00512")) return fakeResponse(502, "bad gateway");
+      return pdf();
+    },
+  });
+  env.Zotero.HTTP.TimeoutException = TimeoutException;
+  for (let id = 1; id <= 3; id++) env.notify(id + "-4");
+  await until(() => firstAttempts === 2);
+  assert.deepEqual(env.httpCalls.map(({ url }) => url.split("/").at(-1)), [
+    "2401.00511", "2401.00512", "2401.00513", "2401.00511",
+  ]);
+  assert.deepEqual([...first.stored], [requestTag, "keep"]);
+  assert.deepEqual([...second.stored], [requestTag, "keep"]);
+  assert.equal(env.progressWindows.length, 1);
+  const [window] = env.progressWindows;
+  assert.equal(window.items[0].errors, 0);
+  assert.equal(window.items[1].errors, 0);
+  assert.match(window.items[1].text, /pdf-attachment-downloader-retry-queued/);
+  retryGate.resolve(pdf());
+  await until(() => window.closeTimers.length === 1);
+  assert.deepEqual(env.httpCalls.map(({ url }) => url.split("/").at(-1)), [
+    "2401.00511", "2401.00512", "2401.00513", "2401.00511", "2401.00512",
+  ]);
+  assert.ok(env.httpCalls.every(({ options }) => options.timeout === 60000));
+  assert.deepEqual([...first.stored], ["keep"]);
+  assert.deepEqual([...second.stored], ["keep", failedTag]);
+  assert.deepEqual([...third.stored], ["keep"]);
+  assert.deepEqual(window.headlines, ["2/0/1"]);
+  assert.deepEqual(window.items.map(({ errors }) => errors), [0, 1, 0]);
+  await env.lifecycle.shutdown();
+});
+
+test("a manual IEEE download keeps a 30-second DOI lookup and a 60-second PDF attempt", async () => {
+  const item = taggedItem(1, { url: "", DOI: "10.1109/ACCESS.2025.3532853" });
+  class TimeoutException extends Error {}
+  const env = await fixture([item], {
+    httpHandler: ({ url }) => {
+      if (url.startsWith("https://doi.org/")) {
+        return fakeResponse(302, "", { Location: "https://ieeexplore.ieee.org/document/10849561/" });
+      }
+      throw new TimeoutException();
+    },
+  });
+  env.Zotero.HTTP.TimeoutException = TimeoutException;
+  const batch = await env.lifecycle.command.runSelected(env.win);
+  assert.equal(batch.results[0].code, "HTTP_ERROR");
+  assert.deepEqual(env.httpCalls.map(({ options }) => options.timeout), [30000, 60000]);
+  await env.lifecycle.shutdown();
+});
+
+test("permission errors and server-requested throttling are final without a queue retry", async () => {
+  const first = taggedItem(1, { url: "https://arxiv.org/abs/2401.00511" });
+  const second = taggedItem(2, { url: "https://arxiv.org/abs/2401.00512" });
+  const third = taggedItem(3, { url: "https://arxiv.org/abs/2401.00513" });
+  const env = await fixture([first, second, third], {
+    enabled: true,
+    httpHandler: ({ url }) => {
+      if (url.endsWith("2401.00511")) return fakeResponse(403, "forbidden");
+      if (url.endsWith("2401.00512")) return fakeResponse(503, "throttled", { "Retry-After": "120" });
+      const error = new Error("throttled");
+      error.status = 429;
+      throw error;
+    },
+  });
+  for (let id = 1; id <= 3; id++) env.notify(id + "-4");
+  await until(() => third.writes === 1);
+  assert.equal(env.httpCalls.length, 3);
+  assert.ok(env.httpCalls.every(({ options }) => options.noRetryOnThrottle === true));
+  assert.deepEqual([...first.stored], ["keep", failedTag]);
+  assert.deepEqual([...second.stored], ["keep", failedTag]);
+  assert.deepEqual([...third.stored], ["keep", failedTag]);
+  await env.lifecycle.shutdown();
+});
+
+test("XHR status zero preserves an HTTP failure reported by the channel", async () => {
+  const denied = taggedItem(1, { url: "https://arxiv.org/abs/2401.00511" });
+  const throttled = taggedItem(2, { url: "https://arxiv.org/abs/2401.00512" });
+  const env = await fixture([denied, throttled], {
+    enabled: true,
+    httpHandler: ({ url }) => {
+      const error = new Error("unreadable response");
+      error.status = 0;
+      error.responseStatus = url.endsWith("2401.00511") ? 403 : 503;
+      error.xmlhttp = { getResponseHeader: () => null };
+      error.channel = { getResponseHeader: () => "120" };
+      throw error;
+    },
+  });
+  env.notify("1-4");
+  env.notify("2-4");
+  await until(() => denied.writes === 1 && throttled.writes === 1);
+  assert.equal(env.httpCalls.length, 2);
+  assert.deepEqual([...denied.stored], ["keep", failedTag]);
+  assert.deepEqual([...throttled.stored], ["keep", failedTag]);
+  await env.lifecycle.shutdown();
+});
+
+test("a new request for a settled item gets a new row and preserves the first outcome", async () => {
+  const first = taggedItem(1, { url: "https://arxiv.org/abs/2401.00511" });
+  const second = taggedItem(2, { url: "https://arxiv.org/abs/2401.00512" });
+  const gate = deferred();
+  let firstAttempts = 0;
+  const env = await fixture([first, second], {
+    enabled: true,
+    withWindow: true,
+    httpHandler: ({ url }) => {
+      if (url.endsWith("2401.00512")) return gate.promise;
+      return ++firstAttempts === 1 ? fakeResponse(403, "forbidden") : pdf();
+    },
+  });
+  env.notify("1-4");
+  env.notify("2-4");
+  await until(() => env.httpCalls.length === 2);
+  assert.deepEqual([...first.stored], ["keep", failedTag]);
+  first.requestAgain();
+  env.notify("1-4");
+  gate.resolve(pdf());
+  await until(() => env.progressWindows[0]?.closeTimers.length === 1);
+  const [window] = env.progressWindows;
+  assert.deepEqual(window.headlines, ["2/0/1"]);
+  assert.deepEqual(window.items.map(({ errors }) => errors), [1, 0, 0]);
+  assert.deepEqual([...first.stored], ["keep"]);
+  await env.lifecycle.shutdown();
+});
+
+test("removing a pending retry skips its HTTP request and completes the popup", async () => {
+  const first = taggedItem(1, { url: "https://arxiv.org/abs/2401.00511" });
+  const second = taggedItem(2, { url: "https://arxiv.org/abs/2401.00512" });
+  const gate = deferred();
+  const env = await fixture([first, second], {
+    enabled: true,
+    withWindow: true,
+    httpHandler: ({ url }) => url.endsWith("2401.00511")
+      ? fakeResponse(502, "bad gateway")
+      : gate.promise,
+  });
+  env.notify("1-4");
+  env.notify("2-4");
+  await until(() => env.httpCalls.length === 2);
+  first.dropRequest();
+  gate.resolve(pdf());
+  await until(() => env.progressWindows[0]?.closeTimers.length === 1);
+  assert.equal(env.httpCalls.length, 2);
+  assert.deepEqual([...first.stored], ["keep"]);
+  assert.deepEqual([...second.stored], ["keep"]);
+  await env.lifecycle.shutdown();
+});
 
 async function until(predicate) {
   for (let tries = 0; tries < 100 && !predicate(); tries++) await nextTurn();
@@ -282,6 +447,7 @@ test("full shutdown cancels active tag work and drops a waiting manual batch", a
   let cancels = 0;
   const env = await fixture([item], {
     enabled: true,
+    withWindow: true,
     httpHandler: ({ options }) => new Promise((_resolve, reject) =>
       options.cancellerReceiver(() => {
         cancels++;
@@ -295,7 +461,8 @@ test("full shutdown cancels active tag work and drops a waiting manual batch", a
   assert.equal((await manual).code, "CANCELLED");
   assert.equal(cancels, 1);
   assert.equal(env.cookieContexts[0].disposeCalls, 1);
-  assert.equal(env.progressWindows.length, 0);
+  assert.equal(env.progressWindows.length, 1);
+  assert.equal(env.progressWindows[0].closed, true);
   assert.equal(env.importCalls.length, 0);
   assert.deepEqual([...item.stored], [requestTag, "keep"]);
 });

@@ -18,3 +18,4 @@ pdf-attachment-downloader-summary-counts = Attached: { $success }; skipped: { $s
 pdf-attachment-downloader-tag-trigger =
     .label = Enable tag-triggered downloads
 pdf-attachment-downloader-tag-trigger-help = Add { "#fetch-pdf" } to an item in My Library to request a download. For a synced library, enable this on the client that will download PDFs.
+pdf-attachment-downloader-retry-queued = Queued for one retry.

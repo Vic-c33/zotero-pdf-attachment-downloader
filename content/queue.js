@@ -127,6 +127,7 @@ PDFAD.DownloadQueue = class DownloadQueue {
           ? error.code
           : PDFAD.ResultCode.HTTP_ERROR;
       const result = { itemID, status: "failed", code };
+      if (code !== PDFAD.ResultCode.CANCELLED && error?.retryable === true) result.retryable = true;
       if (provider && typeof provider.describeFailure === "function") {
         try {
           const messageID = provider.describeFailure(error);

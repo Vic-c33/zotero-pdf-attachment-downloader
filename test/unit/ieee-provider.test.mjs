@@ -46,7 +46,7 @@ test("direct IEEE URL and accepted Extra keys construct trusted candidates", asy
         method: "GET",
         url: "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=10849561&ref=",
         headers: { Referer: "https://ieeexplore.ieee.org/document/10849561" },
-        timeout: 30000,
+        timeout: 60000,
         successCodes: [200],
         errorCodes: { 502: "SESSION_NOT_ESTABLISHED" },
       },

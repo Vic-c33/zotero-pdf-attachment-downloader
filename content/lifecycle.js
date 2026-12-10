@@ -25,27 +25,32 @@ PDFAD.PluginLifecycle = class PluginLifecycle {
     this.providers.register(new PDFAD.ArxivProvider(), 200);
     this.providers.register(new PDFAD.IEEEProvider(), 100);
 
+    const reporterFactory = (win) => new PDFAD.ProgressReporter({
+      Zotero,
+      formatHeadline: win && win.document.l10n
+        ? (summary) => win.document.l10n.formatValue(
+          "pdf-attachment-downloader-summary-counts",
+          {
+            success: summary.success,
+            skipped: summary.skipped,
+            failed: summary.failed,
+          },
+        )
+        : undefined,
+      formatResult: win && win.document.l10n
+        ? (result) => win.document.l10n.formatValue(
+          result.messageID || PDFAD.resultMessageID(result.code),
+        )
+        : undefined,
+    });
     this.command = new PDFAD.DownloadCommand({
       nextTurn: () => Zotero.Promise.delay(0),
       logger,
-      reporterFactory: (win) => new PDFAD.ProgressReporter({
-        Zotero,
-        formatHeadline: win && win.document.l10n
-          ? (summary) => win.document.l10n.formatValue(
-            "pdf-attachment-downloader-summary-counts",
-            {
-              success: summary.success,
-              skipped: summary.skipped,
-              failed: summary.failed,
-            },
-          )
-          : undefined,
-        formatResult: win && win.document.l10n
-          ? (result) => win.document.l10n.formatValue(
-            result.messageID || PDFAD.resultMessageID(result.code),
-          )
-          : undefined,
-      }),
+      reporterFactory,
+      tagReporterFactory: () => {
+        const win = Zotero.getMainWindow();
+        return win && !win.closed ? reporterFactory(win) : null;
+      },
       queueFactory: ({ reporter }) => {
         const tempFiles = new PDFAD.TempFileManager({ io: IOUtils, pathUtils: PathUtils });
         const fetcher = new PDFAD.SessionedFetcher({

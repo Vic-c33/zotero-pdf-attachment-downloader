@@ -206,7 +206,7 @@ export function ieeeCandidate(articleNumber = "10849561") {
       method: "GET",
       url: pdfURL,
       headers: { Referer: landingURL },
-      timeout: 30000,
+      timeout: 60000,
       successCodes: [200],
       errorCodes: { 502: "SESSION_NOT_ESTABLISHED" },
     },
@@ -349,20 +349,30 @@ export function fakePipelineEnvironment({ items = [], httpHandler, importHandler
   const unregisteredMenus = [];
   const progressWindows = [];
 
-  class ItemProgress {
-    setProgress() {}
-    setError() {}
-    setText() {}
-  }
   class ProgressWindow {
     constructor(options) {
       this.options = options;
-      this.ItemProgress = ItemProgress;
+      this.items = [];
+      this.headlines = [];
+      this.closeTimers = [];
+      this.closed = false;
+      const items = this.items;
+      this.ItemProgress = class {
+        constructor(_icon, title) {
+          this.title = title;
+          this.errors = 0;
+          items.push(this);
+        }
+        setProgress() {}
+        setError() { this.errors++; }
+        setText(text) { this.text = text; }
+      };
       progressWindows.push(this);
     }
     show() {}
-    changeHeadline() {}
-    startCloseTimer() {}
+    changeHeadline(headline) { this.headlines.push(headline); }
+    startCloseTimer(delay) { this.closeTimers.push(delay); }
+    close() { this.closed = true; }
   }
 
   const Zotero = {

@@ -17,15 +17,29 @@
       : PDFAD.ResultCode.HTTP_ERROR;
   }
 
-  function httpError(error, candidate) {
+  function retryAfter(response) {
+    try {
+      return response?.getResponseHeader?.("Retry-After");
+    } catch (_error) {
+      return undefined;
+    }
+  }
+
+  function httpError(candidate, { error, response, timedOut } = {}) {
+    let status = response?.status ?? error?.status;
+    if (status === 0 && error?.responseStatus >= 400 && error.responseStatus <= 599) {
+      status = error.responseStatus;
+    }
+    const throttled = status === 503
+      && (retryAfter(response ?? error?.xmlhttp) || retryAfter(error?.channel));
+    const retryable = timedOut || status === 0 || status === 408
+      || (status >= 500 && status <= 599 && !throttled);
     return new PDFAD.PluginError("HTTP request failed", {
-      code: mappedErrorCode(candidate, error && error.status),
+      code: mappedErrorCode(candidate, status),
       stage: "download",
       cause: error,
-      details: {
-        status: error && error.status,
-        providerID: candidate && candidate.providerID,
-      },
+      retryable,
+      details: { status, providerID: candidate.providerID },
     });
   }
 
@@ -53,6 +67,7 @@
         userContextId: this.cookieContext.id,
         timeout: options.timeout ?? 30000,
         errorDelayMax: 0,
+        noRetryOnThrottle: true,
         cancellerReceiver: (canceller) => {
           activeCanceller = canceller;
           this.activeCancellers.add(canceller);
@@ -89,15 +104,13 @@
         });
       } catch (error) {
         if (error && error.code === PDFAD.ResultCode.CANCELLED) throw error;
-        throw httpError(error, candidate);
+        const timedOut = typeof this.http.TimeoutException === "function"
+          && error instanceof this.http.TimeoutException;
+        throw httpError(candidate, { error, timedOut });
       }
 
       if (!successCodes.includes(response.status)) {
-        throw new PDFAD.PluginError("Unexpected HTTP status", {
-          code: mappedErrorCode(candidate, response.status),
-          stage: "download",
-          details: { status: response.status, providerID: candidate.providerID },
-        });
+        throw httpError(candidate, { response });
       }
 
       const responseData = new Uint8Array(response.response);

@@ -169,7 +169,7 @@
       request: {
         method: "GET",
         url: `https://arxiv.org/pdf/${arxivID}`,
-        timeout: 30000,
+        timeout: 60000,
         successCodes: [200],
       },
     };

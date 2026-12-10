@@ -22,7 +22,7 @@ test("a modern arXiv abstract URL produces a canonical latest-version candidate"
     request: {
       method: "GET",
       url: "https://arxiv.org/pdf/2501.01234",
-      timeout: 30000,
+      timeout: 60000,
       successCodes: [200],
     },
   });

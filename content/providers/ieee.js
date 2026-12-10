@@ -110,7 +110,7 @@
         method: "GET",
         url: pdfURL,
         headers: { Referer: sourceURL },
-        timeout: 30000,
+        timeout: 60000,
         successCodes: [200],
         errorCodes: { 502: PDFAD.ResultCode.SESSION_NOT_ESTABLISHED },
       },

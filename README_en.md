@@ -30,13 +30,13 @@ Download the `.xpi` file from [GitHub Releases](https://github.com/Vic-c33/zoter
 2. Click the plugin's toolbar button, choose **Download PDF Attachment** from an item's context menu, or press the shortcut above.
 3. Review the result summary in Zotero. Successful PDFs appear as attachments under their original items.
 
-An existing PDF attachment is left unchanged. A failed download or a response that is not a valid PDF does not create a new attachment.
+An existing PDF attachment is left unchanged. A failed download or a response that is not a valid PDF does not create a new attachment. The timeout for each PDF download HTTP request is 60 seconds. Identifier lookup requests time out after 30 seconds.
 
 ### Download with a tag
 
 1. In **Zotero Settings → PDF Attachment Downloader**, select **Enable tag-triggered downloads**. This setting is off by default.
 2. Add `#fetch-pdf` to a regular item in My Library, either manually or with an external tool that has write access. If that tool also looks for PDFs, let it finish before tagging items that still need one.
-3. Downloads run one at a time in the background. After a successful download or when a local PDF already exists, the plugin clears both status tags. If a download fails, the plugin removes the request tag and adds `#fetch-pdf-failed`. Add `#fetch-pdf` again to retry.
+3. Downloads run one at a time in the background. When the Zotero main window is available, a popup at the lower right shows progress and the final summary. A timeout, connection failure, or temporary server error can be retried once at the back of the current queue. After a successful download or when a local PDF already exists, the plugin clears both status tags. After a final failure, the plugin removes the request tag and adds `#fetch-pdf-failed`. Add `#fetch-pdf` again to submit a new request.
 
 Turning the setting off or exiting Zotero leaves unfinished requests tagged. After re-enabling, remove the old request tag and save the item before adding it again. Sync can deliver the same tag to another device. For a synced library, enable the feature on the client that will download the PDFs.
 
